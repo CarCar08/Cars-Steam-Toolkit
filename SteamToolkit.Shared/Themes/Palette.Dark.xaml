@@ -1,0 +1,170 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    mc:Ignorable="po">
+
+    <!--
+        ============================================================================
+        DARK PALETTE - Car's Steam Toolkit
+        ============================================================================
+
+        THIS FILE MUST NOT MERGE ANY OTHER DICTIONARY, AND NO OTHER DICTIONARY MAY
+        MERGE THIS ONE. Only App.xaml merges a palette.
+
+        In V1, Controls.xaml merged the dark palette as its own nested dictionary.
+        WPF resolves merged dictionaries in REVERSE order, so that private copy
+        shadowed the palette the theme service was swapping at index 0 - which is
+        why light mode did precisely nothing. Guard tests in the test suite now fail
+        the build if either rule above is broken again.
+
+        Palette.Dark.xaml and Palette.Light.xaml must expose an IDENTICAL set of
+        x:Key values. A key present in one and missing from the other resolves to
+        nothing after a theme swap.
+        ============================================================================
+    -->
+
+    <!-- ===================== Surfaces (elevation ramp, darkest to lightest) ===================== -->
+    <Color x:Key="NavRailColor">#12171F</Color>
+    <Color x:Key="SurfaceSunkenColor">#0E1319</Color>
+    <Color x:Key="SurfaceBaseColor">#1B2838</Color>
+    <Color x:Key="SurfaceRaisedColor">#22303F</Color>
+    <Color x:Key="SurfaceOverlayColor">#2C3E51</Color>
+    <Color x:Key="SurfaceInsetColor">#16202C</Color>
+
+    <!-- ===================== Borders ===================== -->
+    <Color x:Key="BorderSubtleColor">#2A3A4C</Color>
+    <Color x:Key="BorderStrongColor">#3D4C5E</Color>
+    <Color x:Key="BorderFocusColor">#66C0F4</Color>
+
+    <!-- ===================== Text ===================== -->
+    <Color x:Key="TextPrimaryColor">#EAF3FB</Color>
+    <Color x:Key="TextSecondaryColor">#A5B3C0</Color>
+    <Color x:Key="TextTertiaryColor">#7A8894</Color>
+    <Color x:Key="TextDisabledColor">#5A6672</Color>
+    <!-- Foregrounds for text sitting ON a filled accent/semantic surface. Tokenised so no
+         control template ever hardcodes a literal again. -->
+    <Color x:Key="TextOnAccentColor">#0A1119</Color>
+    <Color x:Key="TextOnGoColor">#FFFFFF</Color>
+    <Color x:Key="TextOnDangerColor">#FFFFFF</Color>
+
+    <!-- ===================== Accent (Steam blue) ===================== -->
+    <Color x:Key="AccentColor">#66C0F4</Color>
+    <Color x:Key="AccentHoverColor">#8ED0F7</Color>
+    <Color x:Key="AccentPressedColor">#4AA8DC</Color>
+    <Color x:Key="AccentSubtleColor">#1E3B52</Color>
+
+    <!-- ===================== "Go" action (Steam's green call-to-action) ===================== -->
+    <Color x:Key="GoStartColor">#7CB524</Color>
+    <Color x:Key="GoEndColor">#5A8A16</Color>
+    <Color x:Key="GoHoverStartColor">#8FCC2C</Color>
+    <Color x:Key="GoHoverEndColor">#6A9E1B</Color>
+    <Color x:Key="GoPressedStartColor">#5A8A16</Color>
+    <Color x:Key="GoPressedEndColor">#456B10</Color>
+
+    <!-- ===================== Semantic ===================== -->
+    <Color x:Key="SuccessColor">#5BA32F</Color>
+    <Color x:Key="SuccessSubtleColor">#1E3318</Color>
+    <Color x:Key="WarningColor">#E8A33D</Color>
+    <Color x:Key="WarningSubtleColor">#3A2C14</Color>
+    <Color x:Key="DangerColor">#E14646</Color>
+    <!-- On a dark surface the hover state is LIGHTER and the pressed state DARKER. -->
+    <Color x:Key="DangerHoverColor">#EB6A6A</Color>
+    <Color x:Key="DangerPressedColor">#C23434</Color>
+    <Color x:Key="DangerSubtleColor">#3A1C1C</Color>
+
+    <!-- ===================== Disabled ===================== -->
+    <Color x:Key="DisabledBgColor">#2A3440</Color>
+    <Color x:Key="DisabledBorderColor">#333F4C</Color>
+
+    <!-- ===================== Window chrome ===================== -->
+    <Color x:Key="TitleBarColor">#12171F</Color>
+    <Color x:Key="TitleBarButtonHoverColor">#2C3E51</Color>
+    <Color x:Key="TitleBarCloseHoverColor">#E14646</Color>
+    <Color x:Key="ShellGradientStartColor">#1B2838</Color>
+    <Color x:Key="ShellGradientEndColor">#16202C</Color>
+
+    <!-- ===================== Scrollbars ===================== -->
+    <Color x:Key="ScrollThumbColor">#3D4C5E</Color>
+    <Color x:Key="ScrollThumbHoverColor">#55677D</Color>
+    <Color x:Key="ScrollTrackColor">#141C26</Color>
+
+    <!-- ===================== Selection / rows ===================== -->
+    <Color x:Key="RowAlternateColor">#1F2C3B</Color>
+    <Color x:Key="RowHoverColor">#26374A</Color>
+    <Color x:Key="RowSelectedColor">#2F5975</Color>
+
+
+    <!-- ==========================================================================
+         BRUSHES - one per colour above, same name with a "Brush" suffix.
+         Frozen: these never animate, and freezing lets WPF share them across threads
+         and skip change tracking.
+         ========================================================================== -->
+
+    <SolidColorBrush x:Key="NavRailBrush" Color="{StaticResource NavRailColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="{StaticResource SurfaceSunkenColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceBaseBrush" Color="{StaticResource SurfaceBaseColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="{StaticResource SurfaceRaisedColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceOverlayBrush" Color="{StaticResource SurfaceOverlayColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SurfaceInsetBrush" Color="{StaticResource SurfaceInsetColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource BorderFocusColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="{StaticResource TextTertiaryColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextOnAccentBrush" Color="{StaticResource TextOnAccentColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextOnGoBrush" Color="{StaticResource TextOnGoColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextOnDangerBrush" Color="{StaticResource TextOnDangerColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="{StaticResource AccentSubtleColor}" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="GoBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+        <GradientStop Offset="0" Color="{StaticResource GoStartColor}"/>
+        <GradientStop Offset="1" Color="{StaticResource GoEndColor}"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GoHoverBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+        <GradientStop Offset="0" Color="{StaticResource GoHoverStartColor}"/>
+        <GradientStop Offset="1" Color="{StaticResource GoHoverEndColor}"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GoPressedBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+        <GradientStop Offset="0" Color="{StaticResource GoPressedStartColor}"/>
+        <GradientStop Offset="1" Color="{StaticResource GoPressedEndColor}"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="SuccessSubtleBrush" Color="{StaticResource SuccessSubtleColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningSubtleBrush" Color="{StaticResource WarningSubtleColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DangerPressedBrush" Color="{StaticResource DangerPressedColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="DisabledBgBrush" Color="{StaticResource DisabledBgColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DisabledBorderBrush" Color="{StaticResource DisabledBorderColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="TitleBarBrush" Color="{StaticResource TitleBarColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TitleBarButtonHoverBrush" Color="{StaticResource TitleBarButtonHoverColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TitleBarCloseHoverBrush" Color="{StaticResource TitleBarCloseHoverColor}" po:Freeze="True"/>
+
+    <LinearGradientBrush x:Key="ShellBackgroundBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
+        <GradientStop Offset="0" Color="{StaticResource ShellGradientStartColor}"/>
+        <GradientStop Offset="1" Color="{StaticResource ShellGradientEndColor}"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="{StaticResource ScrollThumbColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="{StaticResource ScrollThumbHoverColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="{StaticResource ScrollTrackColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="RowAlternateBrush" Color="{StaticResource RowAlternateColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="{StaticResource RowHoverColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="{StaticResource RowSelectedColor}" po:Freeze="True"/>
+
+</ResourceDictionary>

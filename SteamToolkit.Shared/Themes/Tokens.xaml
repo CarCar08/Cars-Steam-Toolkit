@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        Theme-INDEPENDENT design tokens: geometry, rhythm and motion. These do not change
+        between dark and light, so this dictionary is merged once and never swapped.
+
+        V1 scattered literal values across five view files - corner radii of 6 and 8 used
+        interchangeably, card widths of 180/220/260/280/300, and font sizes of
+        11/12/13/15/16/20/22 with no system behind them.
+    -->
+
+    <!-- ===================== Spacing scale (4pt grid) ===================== -->
+    <sys:Double x:Key="SpaceXs">4</sys:Double>
+    <sys:Double x:Key="SpaceSm">8</sys:Double>
+    <sys:Double x:Key="SpaceMd">12</sys:Double>
+    <sys:Double x:Key="SpaceLg">16</sys:Double>
+    <sys:Double x:Key="SpaceXl">24</sys:Double>
+    <sys:Double x:Key="Space2Xl">32</sys:Double>
+
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="CardMargin">0,0,12,12</Thickness>
+    <Thickness x:Key="PagePadding">24,20,24,20</Thickness>
+    <Thickness x:Key="ButtonPadding">14,7,14,7</Thickness>
+    <Thickness x:Key="CompactButtonPadding">10,5,10,5</Thickness>
+    <Thickness x:Key="InputPadding">10,7,10,7</Thickness>
+
+    <!-- ===================== Corner radii =====================
+         Small radii on purpose: Steam's own chrome is nearly square. 4px on interactive
+         elements and 8px on containers reads as "modern Steam" rather than generic rounded UI. -->
+    <CornerRadius x:Key="RadiusSm">4</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">6</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">8</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+    <!-- ===================== Icon sizes ===================== -->
+    <sys:Double x:Key="IconSizeSm">13</sys:Double>
+    <sys:Double x:Key="IconSizeMd">16</sys:Double>
+    <sys:Double x:Key="IconSizeLg">20</sys:Double>
+    <sys:Double x:Key="IconSizeXl">26</sys:Double>
+
+    <!-- ===================== Layout constants ===================== -->
+    <sys:Double x:Key="NavRailWidth">210</sys:Double>
+    <sys:Double x:Key="TitleBarHeight">36</sys:Double>
+    <sys:Double x:Key="CardWidthNarrow">220</sys:Double>
+    <sys:Double x:Key="CardWidthStandard">280</sys:Double>
+    <sys:Double x:Key="CardWidthWide">340</sys:Double>
+    <sys:Double x:Key="LogPanelHeight">170</sys:Double>
+
+    <!-- ===================== Motion =====================
+         Short enough to feel immediate; long enough to read as intentional. -->
+    <Duration x:Key="DurationFast">0:0:0.12</Duration>
+    <Duration x:Key="DurationNormal">0:0:0.18</Duration>
+    <KeyTime x:Key="KeyTimeFast">0:0:0.12</KeyTime>
+    <KeyTime x:Key="KeyTimeNormal">0:0:0.18</KeyTime>
+
+</ResourceDictionary>

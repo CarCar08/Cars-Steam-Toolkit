@@ -1,78 +1,216 @@
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using SteamToolkit.Shared.Diagnostics;
 
 namespace SteamToolkit.Services;
 
-/// <summary>Behavior of the main window's X (close) button.</summary>
-public enum CloseBehavior
-{
-    MinimizeToTray,
-    Exit
-}
-
-public sealed class AppSettings
-{
-    public string CustomLaunchArguments { get; set; } = string.Empty;
-
-    // ===================== Phase 2 =====================
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public CloseBehavior CloseBehavior { get; set; } = CloseBehavior.MinimizeToTray;
-
-    public bool ShowNotifications { get; set; } = true;
-
-    public bool GlobalHotkeyEnabled { get; set; } = false;
-
-    public bool AutoLaunchSteam { get; set; } = false;
-
-    // ===================== Phase 3 =====================
-    public bool AutoBackupBeforeRiskyActions { get; set; } = true;
-
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public AppTheme Theme { get; set; } = AppTheme.Dark;
-}
+/// <summary>Outcome of loading settings, including anything the user should be told about.</summary>
+public sealed record SettingsLoadResult(AppSettings Settings, bool WasReset, bool Migrated, string? Warning);
 
 /// <summary>
-/// Trivial local settings persistence - a single JSON file under %LOCALAPPDATA%\SteamToolkit.
-/// Deliberately simple: no framework, read on startup, write on change.
+/// Reads and writes <c>settings.json</c>.
+/// <para>
+/// Three V1 defects are fixed here. Loading a corrupt file silently reset every setting to
+/// default with no notice; a failed write silently did nothing, so a toggle would appear to
+/// work and be gone next launch; and writes were not atomic, so a crash mid-write left a
+/// truncated file that then silently reset everything on the next run.
+/// </para>
 /// </summary>
-public sealed class SettingsService
+public sealed class SettingsService : IDisposable
 {
-    private static readonly string SettingsDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SteamToolkit");
-
-    private static readonly string SettingsPath = Path.Combine(SettingsDir, "settings.json");
-
-    public AppSettings Load()
+    private static readonly JsonSerializerOptions SerializerOptions = new()
     {
-        try
-        {
-            if (File.Exists(SettingsPath))
-            {
-                var json = File.ReadAllText(SettingsPath);
-                var settings = JsonSerializer.Deserialize<AppSettings>(json);
-                if (settings is not null) return settings;
-            }
-        }
-        catch
-        {
-            // Fall through to defaults on any read/parse failure.
-        }
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
 
-        return new AppSettings();
+    /// <summary>Coalesces the burst of writes produced by flipping several toggles in a row.</summary>
+    private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(400);
+
+    private readonly AppPaths _paths;
+    private readonly object _gate = new();
+    private readonly System.Threading.Timer _debounceTimer;
+
+    private AppSettings? _pending;
+    private bool _disposed;
+
+    public SettingsService(AppPaths paths)
+    {
+        _paths = paths;
+        _debounceTimer = new System.Threading.Timer(_ => FlushPending(), null, Timeout.Infinite, Timeout.Infinite);
     }
 
-    public void Save(AppSettings settings)
+    /// <summary>Raised when a save fails, so the activity log can surface it instead of losing it.</summary>
+    public event Action<OpResult>? SaveFailed;
+
+    public string SettingsFilePath => _paths.SettingsFile;
+
+    public SettingsLoadResult Load()
+    {
+        if (!File.Exists(_paths.SettingsFile))
+        {
+            return new SettingsLoadResult(new AppSettings(), WasReset: false, Migrated: false, Warning: null);
+        }
+
+        string json;
+        try
+        {
+            json = File.ReadAllText(_paths.SettingsFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return new SettingsLoadResult(new AppSettings(), WasReset: false, Migrated: false,
+                Warning: $"Could not read settings ({ex.Message}). Using defaults for this session; your saved file was left untouched.");
+        }
+
+        AppSettings? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<AppSettings>(json, SerializerOptions);
+        }
+        catch (JsonException ex)
+        {
+            var quarantine = Quarantine(json);
+            return new SettingsLoadResult(new AppSettings(), WasReset: true, Migrated: false,
+                Warning: $"Settings file was unreadable ({ex.Message}). It has been kept as '{quarantine}' and defaults restored.");
+        }
+
+        if (parsed is null)
+        {
+            var quarantine = Quarantine(json);
+            return new SettingsLoadResult(new AppSettings(), WasReset: true, Migrated: false,
+                Warning: $"Settings file was empty. It has been kept as '{quarantine}' and defaults restored.");
+        }
+
+        var migrated = Migrate(parsed);
+        parsed.Sanitize();
+
+        return new SettingsLoadResult(parsed, WasReset: false, migrated,
+            migrated ? "Settings were upgraded from an earlier version." : null);
+    }
+
+    /// <summary>
+    /// Queues a save. Repeated calls within the debounce window collapse into one write, so
+    /// flipping several toggles does not mean several serialise-and-write cycles on the UI
+    /// thread. Always paired with <see cref="Flush"/> at shutdown.
+    /// </summary>
+    public void RequestSave(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _pending = settings.Clone();
+            _debounceTimer.Change(SaveDebounce, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>Writes any queued save immediately. Safe to call when nothing is pending.</summary>
+    public OpResult Flush()
+    {
+        AppSettings? pending;
+
+        lock (_gate)
+        {
+            pending = _pending;
+            _pending = null;
+            _debounceTimer.Change(Timeout.Infinite, Timeout.Infinite);
+        }
+
+        return pending is null ? OpResult.NoOp("No settings changes to write.") : Save(pending);
+    }
+
+    /// <summary>Writes settings synchronously and atomically.</summary>
+    public OpResult Save(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        settings.Sanitize();
+        settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
+
+        try
+        {
+            Directory.CreateDirectory(_paths.DataDirectory);
+
+            var json = JsonSerializer.Serialize(settings, SerializerOptions);
+            var temp = _paths.SettingsFile + ".tmp";
+
+            File.WriteAllText(temp, json);
+
+            // Write-temp-then-swap: an interrupted write can never leave a half-written
+            // settings.json, only an orphaned .tmp that the next save overwrites.
+            if (File.Exists(_paths.SettingsFile))
+            {
+                File.Replace(temp, _paths.SettingsFile, destinationBackupFileName: null, ignoreMetadataErrors: true);
+            }
+            else
+            {
+                File.Move(temp, _paths.SettingsFile);
+            }
+
+            return OpResult.Success("Settings saved.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+        {
+            var result = OpResult.FromException(ex, "Could not save settings");
+            SaveFailed?.Invoke(result);
+            return result;
+        }
+    }
+
+    private void FlushPending()
     {
         try
         {
-            Directory.CreateDirectory(SettingsDir);
-            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsPath, json);
+            Flush();
         }
-        catch
+        catch (Exception ex)
         {
-            // Best-effort persistence - never crash the app over a settings write failure.
+            // The timer callback runs on a pool thread; an escape here would tear down the process.
+            SaveFailed?.Invoke(OpResult.FromException(ex, "Could not save settings"));
         }
+    }
+
+    /// <summary>Applies forward migrations. Returns true when the file needed upgrading.</summary>
+    private static bool Migrate(AppSettings settings)
+    {
+        if (settings.SchemaVersion >= AppSettings.CurrentSchemaVersion) return false;
+
+        // Schema 0/1 (Steam Toolkit v1) -> 2. Every v1 property name is unchanged, so the
+        // values already deserialised correctly and the new fields hold their defaults.
+        // Nothing further to translate; just record the new version.
+        settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
+        return true;
+    }
+
+    /// <summary>Preserves an unreadable settings file instead of overwriting it, and returns its name.</summary>
+    private string Quarantine(string originalJson)
+    {
+        var name = $"settings.corrupt.{DateTime.Now:yyyyMMdd_HHmmss}.json";
+
+        try
+        {
+            Directory.CreateDirectory(_paths.DataDirectory);
+            File.WriteAllText(Path.Combine(_paths.DataDirectory, name), originalJson);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return "(could not be saved)";
+        }
+
+        return name;
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+        }
+
+        Flush();
+        _debounceTimer.Dispose();
     }
 }

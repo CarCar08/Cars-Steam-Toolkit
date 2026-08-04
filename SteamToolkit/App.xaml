@@ -6,8 +6,31 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/SteamDarkTheme.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.xaml"/>
+                <!--
+                    MERGE ORDER MATTERS, AND THIS IS THE ONLY PLACE A PALETTE MAY BE MERGED.
+
+                    The palette goes first so the dictionaries layered above it can reference
+                    its brushes. ThemeService swaps this entry at runtime by locating it via
+                    its "Palette." source URI - not by index - so this list can be reordered
+                    safely.
+
+                    No dictionary below is permitted to merge a palette of its own. In V1,
+                    Controls.xaml did exactly that, and because WPF resolves merged
+                    dictionaries in reverse order, its private dark copy shadowed the palette
+                    being swapped here. That single line is why light mode never worked. Four
+                    guard tests in SteamToolkit.Tests now fail if the rule is broken again.
+                -->
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Palette.Dark.xaml"/>
+
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Tokens.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Icons.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Typography.xaml"/>
+
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.Buttons.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.Inputs.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.Cards.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.Lists.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/SteamToolkit.Shared;component/Themes/Controls.Chrome.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
