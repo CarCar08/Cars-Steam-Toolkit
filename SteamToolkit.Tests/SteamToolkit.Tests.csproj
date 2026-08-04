@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SteamToolkit.Tests</RootNamespace>
+    <AssemblyName>SteamToolkit.Tests</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+
+    <!--
+      WPF and WinForms are enabled so this project can reference the app and its shared
+      library directly (theme dictionaries, converters, the tray service's types).
+    -->
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+
+    <!-- Test project only: never published, never shipped. Keeps the deliverable dependency-free. -->
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Same reason as the main app: the WinForms global using makes Application, MessageBox
+      and UserControl ambiguous against their WPF counterparts.
+    -->
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SteamToolkit.Shared\SteamToolkit.Shared.csproj" />
+    <ProjectReference Include="..\SteamToolkit\SteamToolkit.csproj" />
+  </ItemGroup>
+
+</Project>
