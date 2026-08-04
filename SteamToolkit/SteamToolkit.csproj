@@ -1,37 +1,31 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\SteamToolkit.Shared\SteamToolkit.Shared.csproj" />
-  </ItemGroup>
+  <!-- Framework, version, product metadata and analyzer settings come from Directory.Build.props. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <!-- Zero-dependency way to get a tray icon (System.Windows.Forms.NotifyIcon) in a WPF app. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>CarsSteamToolkit</AssemblyName>
+    <RootNamespace>SteamToolkit</RootNamespace>
+  </PropertyGroup>
 
   <!--
     UseWPF and UseWindowsForms each add a global "using" for their root namespace
     (System.Windows / System.Windows.Forms). Both define types like Application/UserControl,
-    so having both global usings active makes every file ambiguous. Only TrayIconService.cs
+    so having both global usings active makes every file ambiguous. Only the tray service
     needs System.Windows.Forms, and it imports it locally, so drop the global one.
   -->
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-    <!-- Zero-dependency way to get a tray icon (System.Windows.Forms.NotifyIcon) in a WPF app. -->
-    <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>SteamToolkit</AssemblyName>
-    <RootNamespace>SteamToolkit</RootNamespace>
-    <Platforms>AnyCPU;x64</Platforms>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <Version>1.1.0</Version>
-    <!-- InvariantGlobalization is deliberately NOT set: WPF's text/font layout engine
-         (MS.Internal.FontCache) needs real culture data and crashes at startup without it. -->
-  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SteamToolkit.Shared\SteamToolkit.Shared.csproj" />
+  </ItemGroup>
 
   <!--
     Shortcut creation uses late-bound COM (WScript.Shell via Type.GetTypeFromProgID) instead

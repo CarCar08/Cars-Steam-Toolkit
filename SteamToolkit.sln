@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamToolkit.Shared", "Stea
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamToolkit", "SteamToolkit\SteamToolkit.csproj", "{2EA8FBE1-1090-4EC1-9FEF-58CD0B42413C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamToolkitInstaller", "SteamToolkitInstaller\SteamToolkitInstaller.csproj", "{992EF065-648B-4273-9B8F-5FA9B35A4FE7}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamToolkit.Tests", "SteamToolkit.Tests\SteamToolkit.Tests.csproj", "{EE2E4744-4498-4A6C-A3B9-03FF08C3D53F}"
 EndProject
 Global
@@ -28,10 +26,6 @@ Global
 		{2EA8FBE1-1090-4EC1-9FEF-58CD0B42413C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2EA8FBE1-1090-4EC1-9FEF-58CD0B42413C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2EA8FBE1-1090-4EC1-9FEF-58CD0B42413C}.Release|Any CPU.Build.0 = Release|Any CPU
-		{992EF065-648B-4273-9B8F-5FA9B35A4FE7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{992EF065-648B-4273-9B8F-5FA9B35A4FE7}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{992EF065-648B-4273-9B8F-5FA9B35A4FE7}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{992EF065-648B-4273-9B8F-5FA9B35A4FE7}.Release|Any CPU.Build.0 = Release|Any CPU
 		{EE2E4744-4498-4A6C-A3B9-03FF08C3D53F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{EE2E4744-4498-4A6C-A3B9-03FF08C3D53F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EE2E4744-4498-4A6C-A3B9-03FF08C3D53F}.Release|Any CPU.ActiveCfg = Release|Any CPU

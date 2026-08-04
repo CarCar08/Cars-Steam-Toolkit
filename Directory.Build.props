@@ -1,0 +1,52 @@
+<Project>
+
+  <!--
+    Shared build settings for every project in the solution. Values here are applied BEFORE
+    each .csproj, so any individual project can still override them.
+
+    Version lives here so the app, the setup binary and the About card can never drift apart -
+    in V1 the version was duplicated across two .csproj files and had to be bumped by hand.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>AnyCPU;x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <VersionPrefix>2.0.0</VersionPrefix>
+    <Product>Car's Steam Toolkit</Product>
+    <Company>Car</Company>
+    <Authors>Car</Authors>
+    <Copyright>Copyright © 2026 Car</Copyright>
+    <NeutralLanguage>en-US</NeutralLanguage>
+    <!-- Drops the localized WPF resource satellite assemblies - a few MB off every deliverable. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!--
+      TreatWarningsAsErrors is deliberately OFF: analyzers should guide a rewrite of this
+      size, not block it. Warnings are still reviewed before each phase is committed.
+
+      WFAC010: the WinForms analyzer wants DPI configured via ApplicationHighDpiMode instead
+      of app.manifest. This app is WPF-first (WinForms is present only for NotifyIcon), and
+      WPF requires the PerMonitorV2 declaration to live in the manifest - so the manifest is
+      correct here and the suggestion does not apply.
+    -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    InvariantGlobalization is deliberately NOT set anywhere in this solution: WPF's text and
+    font layout engine (MS.Internal.FontCache) needs real culture data and crashes at startup
+    without it. This was discovered the hard way in V1 - do not "optimize" it back in.
+  -->
+
+</Project>
