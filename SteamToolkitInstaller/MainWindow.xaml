@@ -1,0 +1,19 @@
+<Window x:Class="SteamToolkitInstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SteamToolkitInstaller"
+        mc:Ignorable="d"
+        Title="Steam Toolkit Setup"
+        Height="480" Width="620"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBaseBrush}"
+        WindowStyle="SingleBorderWindow"
+        SourceInitialized="Window_SourceInitialized">
+
+    <Grid>
+        <ContentControl x:Name="PageHost"/>
+    </Grid>
+</Window>

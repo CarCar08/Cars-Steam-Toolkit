@@ -1,0 +1,230 @@
+<UserControl x:Class="SteamToolkit.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="500">
+
+    <UserControl.Resources>
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="CardDescStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,12"/>
+        </Style>
+        <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource BgDarkestBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="OptionRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,20,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="InfoRowLabelStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Width" Value="100"/>
+        </Style>
+        <Style x:Key="InfoRowValueStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="8">
+            <TextBlock Text="Settings" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI"
+                       FontSize="20" FontWeight="Bold" Margin="8,8,8,0"/>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Run Steam at Windows Startup" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Creates a shortcut in your Startup folder that launches Steam when you sign in." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding IsStartupEnabled, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Run Steam Toolkit at Windows Startup" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Launches Steam Toolkit itself when you sign in, minimized to the tray (separate from the Steam-itself toggle above)." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding IsAppStartupEnabled, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Custom Launch Arguments" Style="{StaticResource CardTitleStyle}"/>
+                    <TextBlock Text="Extra command-line arguments appended when Steam is started or restarted (e.g. -console -novid). Saved automatically." Style="{StaticResource CardDescStyle}"/>
+                    <TextBox Style="{StaticResource DarkTextBoxStyle}" Text="{Binding CustomLaunchArguments, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="When Closing the Window" Style="{StaticResource CardTitleStyle}"/>
+                    <TextBlock Text="Choose what the X button does. The taskbar minimize button always behaves normally." Style="{StaticResource CardDescStyle}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Minimize to tray" GroupName="CloseBehavior" Style="{StaticResource OptionRadioStyle}"
+                                     IsChecked="{Binding IsCloseMinimizeToTray, Mode=TwoWay}"/>
+                        <RadioButton Content="Exit completely" GroupName="CloseBehavior" Style="{StaticResource OptionRadioStyle}"
+                                     IsChecked="{Binding IsCloseExit, Mode=TwoWay}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Show Notifications for Background Actions" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Shows a Windows notification for Success/Warning/Error log entries (e.g. while minimized to tray)." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding ShowNotifications, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Global Hotkey for Quick Restart" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Ctrl+Alt+R triggers Quick Restart even when Steam Toolkit isn't focused. Off by default - can silently conflict with other software." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding GlobalHotkeyEnabled, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Auto-Launch Steam with Steam Toolkit" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Starts Steam automatically (if not already running) whenever Steam Toolkit starts. Off by default." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding AutoLaunchSteam, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Auto-Backup Steam Config Before Risky Actions" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Automatically backs up config.vdf/loginusers.vdf before Cache Clear and Full Repair." Style="{StaticResource CardDescStyle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                              IsChecked="{Binding AutoBackupBeforeRiskyActions, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Theme" Style="{StaticResource CardTitleStyle}"/>
+                    <TextBlock Text="Applies immediately, no restart required." Style="{StaticResource CardDescStyle}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Dark" GroupName="Theme" Style="{StaticResource OptionRadioStyle}"
+                                     IsChecked="{Binding IsThemeDark, Mode=TwoWay}"/>
+                        <RadioButton Content="Light" GroupName="Theme" Style="{StaticResource OptionRadioStyle}"
+                                     IsChecked="{Binding IsThemeLight, Mode=TwoWay}"/>
+                        <RadioButton Content="Follow Windows" GroupName="Theme" Style="{StaticResource OptionRadioStyle}"
+                                     IsChecked="{Binding IsThemeSystem, Mode=TwoWay}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="About" Style="{StaticResource CardTitleStyle}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                        <TextBlock Text="Version:" Style="{StaticResource InfoRowLabelStyle}"/>
+                        <TextBlock Text="{Binding AppVersionText}" Style="{StaticResource InfoRowValueStyle}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="Install path:" Style="{StaticResource InfoRowLabelStyle}"/>
+                        <TextBlock Text="{Binding InstallPathText}" Style="{StaticResource InfoRowValueStyle}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Build date:" Style="{StaticResource InfoRowLabelStyle}"/>
+                        <TextBlock Text="{Binding BuildDateText}" Style="{StaticResource InfoRowValueStyle}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Detected Paths" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Grid.Column="1" Content="Refresh" Style="{StaticResource IconButtonStyle}"
+                                Command="{Binding RefreshDetectedPathsCommand}"/>
+                    </Grid>
+                    <TextBlock Text="Steam executable:" Style="{StaticResource CardDescStyle}" Margin="0,10,0,0"/>
+                    <TextBlock Text="{Binding DetectedSteamExe}" Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <TextBlock Text="Library folders:" Style="{StaticResource CardDescStyle}"/>
+                    <ItemsControl ItemsSource="{Binding DetectedPaths}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontFamily="Consolas" FontSize="12" Margin="0,1" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

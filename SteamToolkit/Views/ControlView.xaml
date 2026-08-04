@@ -1,0 +1,157 @@
+<UserControl x:Class="SteamToolkit.Views.ControlView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="500">
+
+    <UserControl.Resources>
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="CardDescStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,12"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="8">
+
+            <TextBlock Text="Control" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI"
+                       FontSize="20" FontWeight="Bold" Margin="8,8,8,0"/>
+
+            <WrapPanel Orientation="Horizontal">
+
+                <!-- Quick Restart - primary card -->
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Quick Restart" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Fully stop and relaunch Steam - the go-to fix for most issues." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Restart Steam" Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding QuickRestartCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Start" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Launch Steam if it isn't already running." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Start Steam" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding StartCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Stop" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Fully close Steam and all of its background processes." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Stop Steam" Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding StopCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Restart Big Picture" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Restart Steam directly into Big Picture mode." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Restart in Big Picture" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding RestartBigPictureCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Restart Offline" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Restart Steam in Offline mode." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Restart Offline" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding RestartOfflineCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Restart as Admin" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Restart Steam elevated - a UAC prompt will appear." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Restart as Admin" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding RestartAsAdminCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="280">
+                    <StackPanel>
+                        <TextBlock Text="Kill WebHelper Only" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Kill just steamwebhelper.exe - fixes a stuck store/overlay without a full restart." Style="{StaticResource CardDescStyle}"/>
+                        <Button Content="Kill WebHelper" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding KillWebHelperCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <TextBlock Text="Quick Links" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI"
+                       FontSize="16" FontWeight="SemiBold" Margin="8,16,8,0"/>
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="Store" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Store" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenStoreCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="Library" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Library" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenLibraryCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="Friends" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Friends" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenFriendsCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <TextBlock Text="Folders" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI"
+                       FontSize="16" FontWeight="SemiBold" Margin="8,16,8,0"/>
+            <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="Steam Root" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Folder" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenSteamRootCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="steamapps\common" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Folder" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenCommonFolderCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="userdata" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Folder" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenUserdataCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="180">
+                    <StackPanel>
+                        <TextBlock Text="Screenshots" Style="{StaticResource CardTitleStyle}"/>
+                        <Button Content="Open Folder" Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0"
+                                Command="{Binding OpenScreenshotsCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

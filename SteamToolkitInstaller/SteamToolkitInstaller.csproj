@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SteamToolkit.Shared\SteamToolkit.Shared.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>SteamToolkitInstaller</AssemblyName>
+    <RootNamespace>SteamToolkitInstaller</RootNamespace>
+    <Platforms>AnyCPU;x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Version>1.1.0</Version>
+    <!-- InvariantGlobalization is deliberately NOT set: WPF's text/font layout engine
+         (MS.Internal.FontCache) needs real culture data and crashes at startup without it. -->
+  </PropertyGroup>
+
+  <!--
+    Shortcut creation uses late-bound COM (WScript.Shell via Type.GetTypeFromProgID) instead
+    of a compile-time COMReference: ResolveComReference (tlbimp) is an MSBuild task that only
+    runs under the .NET Framework version of MSBuild, not the .NET SDK's dotnet build/publish.
+  -->
+
+  <ItemGroup>
+    <EmbeddedResource Include="Payload\SteamToolkit.exe" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,164 @@
+<Window x:Class="SteamToolkit.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SteamToolkit"
+        xmlns:vm="clr-namespace:SteamToolkit.ViewModels"
+        xmlns:views="clr-namespace:SteamToolkit.Views"
+        xmlns:models="clr-namespace:SteamToolkit.Models"
+        mc:Ignorable="d"
+        Title="Steam Toolkit"
+        Height="720" Width="1120"
+        MinHeight="600" MinWidth="960"
+        Background="{DynamicResource BgBaseBrush}"
+        WindowStyle="SingleBorderWindow"
+        SourceInitialized="Window_SourceInitialized">
+
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:ControlViewModel}">
+            <views:ControlView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GamesLibraryViewModel}">
+            <views:GamesLibraryView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}">
+            <views:MaintenanceView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView/>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== Left nav rail ===================== -->
+        <Grid Grid.Column="0" Background="{DynamicResource BgDarkestBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="20,24,20,16">
+                <TextBlock Text="STEAM TOOLKIT" Foreground="{DynamicResource TextPrimaryBrush}"
+                           FontFamily="Segoe UI" FontWeight="Bold" FontSize="16"/>
+                <TextBlock Text="Steam management, simplified" Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontFamily="Segoe UI" FontSize="11" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                <RadioButton Content="Control" GroupName="Nav" Style="{StaticResource NavItemStyle}"
+                             IsChecked="True" Command="{Binding SelectNavCommand}" CommandParameter="0"/>
+                <RadioButton Content="Games Library" GroupName="Nav" Style="{StaticResource NavItemStyle}"
+                             Command="{Binding SelectNavCommand}" CommandParameter="1"/>
+                <RadioButton Content="Maintenance" GroupName="Nav" Style="{StaticResource NavItemStyle}"
+                             Command="{Binding SelectNavCommand}" CommandParameter="2"/>
+                <RadioButton Content="Settings" GroupName="Nav" Style="{StaticResource NavItemStyle}"
+                             Command="{Binding SelectNavCommand}" CommandParameter="3"/>
+            </StackPanel>
+
+            <!-- ===================== Persistent status block ===================== -->
+            <StackPanel Grid.Row="2" Margin="20,12,20,20">
+                <Border BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSteamRunning}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding SteamStatusText}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontFamily="Segoe UI" FontSize="12"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsServicesOnline}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ServicesStatusText}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontFamily="Segoe UI" FontSize="12"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===================== Content area ===================== -->
+        <Grid Grid.Column="1" Background="{DynamicResource BgBaseBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="150"/>
+            </Grid.RowDefinitions>
+
+            <ContentControl Grid.Row="0" Content="{Binding CurrentView}" Margin="8"/>
+
+            <!-- ===================== Activity log panel ===================== -->
+            <Border Grid.Row="1" Background="{DynamicResource BgDarkestBrush}" BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="0,1,0,0">
+                <Grid Margin="16,8,16,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="ACTIVITY LOG" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Copy Log" Style="{StaticResource IconButtonStyle}" Command="{Binding CopyLogCommand}"/>
+                            <Button Content="Export Log..." Style="{StaticResource IconButtonStyle}" Command="{Binding ExportLogCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" x:Name="LogScrollViewer" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding LogEntries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:LogEntry}">
+                                    <TextBlock Text="{Binding DisplayText}" FontFamily="Consolas" FontSize="11" Margin="0,1">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Success">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

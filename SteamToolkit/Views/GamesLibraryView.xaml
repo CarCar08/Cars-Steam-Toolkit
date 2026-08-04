@@ -1,0 +1,198 @@
+<UserControl x:Class="SteamToolkit.Views.GamesLibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:SteamToolkit.Shared.Converters;assembly=SteamToolkit.Shared"
+             xmlns:models="clr-namespace:SteamToolkit.Models"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600">
+
+    <UserControl.Resources>
+        <conv:BytesToHumanReadableConverter x:Key="BytesConverter"/>
+        <conv:FractionToWidthConverter x:Key="FractionConverter"/>
+
+        <Style x:Key="StatTileTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="StatTileValue" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style x:Key="SearchBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource BgDarkestBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush2}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Width" Value="220"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="SortRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="10,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="8,8,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Games Library" Foreground="{DynamicResource TextPrimaryBrush}"
+                       FontFamily="Segoe UI" FontSize="20" FontWeight="Bold"/>
+            <Button Grid.Column="1" Content="Export CSV..." Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"/>
+            <Button Grid.Column="2" Content="Refresh" Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding RefreshCommand}"/>
+        </Grid>
+
+        <!-- ===================== Stat tiles ===================== -->
+        <WrapPanel Grid.Row="1" Orientation="Horizontal">
+            <Border Style="{StaticResource CardStyle}" Width="180">
+                <StackPanel>
+                    <TextBlock Text="TOTAL GAMES" Style="{StaticResource StatTileTitle}"/>
+                    <TextBlock Text="{Binding TotalGames}" Style="{StaticResource StatTileValue}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Width="180">
+                <StackPanel>
+                    <TextBlock Text="TOTAL SIZE" Style="{StaticResource StatTileTitle}"/>
+                    <TextBlock Text="{Binding TotalSize, Converter={StaticResource BytesConverter}}" Style="{StaticResource StatTileValue}"/>
+                </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding LibraryBreakdown}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:LibraryFolder}">
+                        <Border Style="{StaticResource CardStyle}" Width="220">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Path}" Style="{StaticResource StatTileTitle}" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <TextBlock Text="{Binding TotalSizeOnDisk, Converter={StaticResource BytesConverter}}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI" FontSize="16" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding GameCount, StringFormat=' - {0} games'}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Segoe UI" FontSize="12" VerticalAlignment="Bottom" Margin="4,0,0,1"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </WrapPanel>
+
+        <!-- ===================== Per-drive disk usage bars ===================== -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding DriveUsage}" Margin="0,4,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type models:DriveUsageInfo}">
+                    <Border Style="{StaticResource CardStyle}" Width="260">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding DriveLabel}" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Segoe UI" FontSize="11" Margin="6,1,0,0" VerticalAlignment="Bottom">
+                                    <Run Text="{Binding SteamUsedBytes, Converter={StaticResource BytesConverter}, Mode=OneWay}"/>
+                                    <Run Text="Steam of"/>
+                                    <Run Text="{Binding DriveTotalBytes, Converter={StaticResource BytesConverter}, Mode=OneWay}"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <Border Width="228" Height="10" CornerRadius="5" Margin="0,8,0,0"
+                                    Background="{DynamicResource BgDarkestBrush}" ClipToBounds="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Height="10" CornerRadius="5" Background="{DynamicResource AccentBrush}"
+                                            Width="{Binding SteamUsedFraction, Converter={StaticResource FractionConverter}, ConverterParameter=228}"/>
+                                    <Border Height="10" Background="{DynamicResource BorderBrush2}"
+                                            Width="{Binding OtherUsedFraction, Converter={StaticResource FractionConverter}, ConverterParameter=228}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- ===================== Search + sort ===================== -->
+        <Grid Grid.Row="3" Margin="8,10,8,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBox Grid.Column="0" Style="{StaticResource SearchBoxStyle}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Filter by game name"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Text="Sort by:" Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Segoe UI" FontSize="12" VerticalAlignment="Center"/>
+                <RadioButton Content="Size" GroupName="SortMode" Style="{StaticResource SortRadioStyle}" IsChecked="{Binding IsSortBySize, Mode=TwoWay}"/>
+                <RadioButton Content="Name" GroupName="SortMode" Style="{StaticResource SortRadioStyle}" IsChecked="{Binding IsSortByName, Mode=TwoWay}"/>
+                <RadioButton Content="Last Played" GroupName="SortMode" Style="{StaticResource SortRadioStyle}" IsChecked="{Binding IsSortByLastPlayed, Mode=TwoWay}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===================== Games grid ===================== -->
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}" Padding="0">
+            <DataGrid ItemsSource="{Binding GamesView}"
+                      Style="{StaticResource DarkDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource DarkDataGridColumnHeaderStyle}"
+                      RowStyle="{StaticResource DarkDataGridRowStyle}"
+                      CellStyle="{StaticResource DarkDataGridCellStyle}"
+                      IsReadOnly="True"
+                      Margin="4">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
+                    <DataGridTextColumn Header="AppId" Binding="{Binding AppId}" Width="90"/>
+                    <DataGridTextColumn Header="Size" Binding="{Binding SizeOnDisk, Converter={StaticResource BytesConverter}}" Width="100"/>
+                    <DataGridTextColumn Header="Last Played" Binding="{Binding LastPlayedDisplay}" Width="130"/>
+                    <DataGridTextColumn Header="Library" Binding="{Binding LibraryPath}" Width="2*"/>
+                    <DataGridTemplateColumn Header="Actions" Width="230">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Launch" Style="{StaticResource IconButtonStyle}"
+                                            Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="Folder" Style="{StaticResource IconButtonStyle}"
+                                            Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="Verify" Style="{StaticResource IconButtonStyle}"
+                                            Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="Uninstall" Style="{StaticResource IconButtonStyle}"
+                                            Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,144 @@
+<UserControl x:Class="SteamToolkit.Views.MaintenanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:SteamToolkit.Shared.Converters;assembly=SteamToolkit.Shared"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="500">
+
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="CardDescStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,12"/>
+        </Style>
+        <Style x:Key="WarningButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="8">
+            <TextBlock Text="Maintenance" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI"
+                       FontSize="20" FontWeight="Bold" Margin="8,8,8,0"/>
+
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource CardStyle}" Width="300">
+                    <StackPanel>
+                        <TextBlock Text="Clear Web Cache" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Style="{StaticResource CardDescStyle}"
+                                   Text="Clears Steam's browser/store cache (httpcache, htmlcache, gpucache). Steam is stopped first since these files are locked while running."/>
+                        <Button Content="Clear Web Cache" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ClearWebCacheCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="300">
+                    <StackPanel>
+                        <TextBlock Text="Verify Client Files" Style="{StaticResource CardTitleStyle}"
+                                    ToolTip="Verifies Steam's own client files via steam.exe -verify - for a specific game's files use the Verify button in Games Library instead."/>
+                        <TextBlock Style="{StaticResource CardDescStyle}"
+                                   Text="Runs steam.exe -verify to repair Steam's own client installation (not an individual game)."
+                                   ToolTip="Verifies Steam's own client files via steam.exe -verify - for a specific game's files use the Verify button in Games Library instead."/>
+                        <Grid HorizontalAlignment="Left">
+                            <Button Content="Verify Client Files" Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding VerifyClientFilesCommand}"
+                                    Visibility="{Binding IsLowDiskSpace, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"
+                                    ToolTip="Verifies Steam's own client files via steam.exe -verify - for a specific game's files use the Verify button in Games Library instead."/>
+                            <Button Content="{Binding LowDiskSpaceText, StringFormat='⚠ {0} — Continue Anyway'}" Style="{StaticResource WarningButtonStyle}"
+                                    Command="{Binding VerifyClientFilesCommand}"
+                                    Visibility="{Binding IsLowDiskSpace, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="300">
+                    <StackPanel>
+                        <TextBlock Text="Full Repair" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Style="{StaticResource CardDescStyle}"
+                                   Text="Runs all four steps in order: Stop -&gt; Clear Cache -&gt; Verify Client Files -&gt; Restart. Each step is logged independently."/>
+                        <Grid HorizontalAlignment="Left">
+                            <Button Content="Run Full Repair" Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding FullRepairCommand}"
+                                    Visibility="{Binding IsLowDiskSpace, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            <Button Content="{Binding LowDiskSpaceText, StringFormat='⚠ {0} — Continue Anyway'}" Style="{StaticResource WarningButtonStyle}"
+                                    Command="{Binding FullRepairCommand}"
+                                    Visibility="{Binding IsLowDiskSpace, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="300">
+                    <StackPanel>
+                        <TextBlock Text="Config Backup" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Style="{StaticResource CardDescStyle}"
+                                   Text="Zips config.vdf and loginusers.vdf. The last 5 backups are kept under %LOCALAPPDATA%\SteamToolkit\Backups."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Backup Now" Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding BackupNowCommand}"/>
+                            <Grid Margin="8,0,0,0">
+                                <Button Content="Restore Last Backup" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding RequestRestoreCommand}"
+                                        Visibility="{Binding IsConfirmingRestore, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsConfirmingRestore, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="Confirm Restore (overwrites config)" Style="{StaticResource DangerButtonStyle}"
+                                            Command="{Binding ConfirmRestoreCommand}"/>
+                                    <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"
+                                            Command="{Binding CancelRestoreCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Width="300">
+                    <StackPanel>
+                        <TextBlock Text="Steam Server Status" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="Reachability checks, refreshed every 30 seconds." Style="{StaticResource CardDescStyle}"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsStoreReachable}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding StoreStatusText}" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI" FontSize="12"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCommunityReachable}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding CommunityStatusText}" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI" FontSize="12"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
