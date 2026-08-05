@@ -11,6 +11,22 @@ public enum CloseBehavior
     Exit
 }
 
+/// <summary>
+/// How the activity log panel is displayed.
+/// <para>
+/// Three states rather than two: <see cref="Collapsed"/> keeps the header strip - which carries
+/// the entry count and the copy/export/clear buttons - while <see cref="Hidden"/> reclaims that
+/// space entirely.
+/// </para>
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum LogPanelState
+{
+    Hidden,
+    Collapsed,
+    Expanded
+}
+
 /// <summary>How much detail the activity log records.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum LogVerbosity
@@ -34,7 +50,7 @@ public enum LogVerbosity
 public sealed class AppSettings
 {
     /// <summary>Bumped only when a change cannot be handled by defaults alone.</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>
     /// Deliberately defaults to 0, not the current version. A Steam Toolkit v1 file has no
@@ -77,8 +93,17 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 760;
     public bool WindowMaximized { get; set; }
 
-    /// <summary>Whether the activity log panel is expanded.</summary>
+    /// <summary>
+    /// Superseded by <see cref="LogPanelState"/> in schema 3, but deliberately kept and still
+    /// written on save: this class commits to stable property names, and keeping it means a
+    /// downgrade to an older build still behaves sensibly rather than silently losing the setting.
+    /// </summary>
     public bool LogPanelExpanded { get; set; } = true;
+
+    public LogPanelState LogPanelState { get; set; } = LogPanelState.Expanded;
+
+    /// <summary>Height of the activity log in pixels, as left by the drag handle.</summary>
+    public double LogPanelHeight { get; set; } = 176;
 
     // ---- Safety ----
 
@@ -113,8 +138,14 @@ public sealed class AppSettings
         GlobalHotkeyGesture = string.IsNullOrWhiteSpace(GlobalHotkeyGesture) ? "Ctrl+Alt+R" : GlobalHotkeyGesture.Trim();
         LastPage ??= string.Empty;
 
+        LogPanelHeight = double.IsFinite(LogPanelHeight) ? Math.Clamp(LogPanelHeight, 88, 480) : 176;
+
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.Dark;
         if (!Enum.IsDefined(CloseBehavior)) CloseBehavior = CloseBehavior.MinimizeToTray;
         if (!Enum.IsDefined(LogVerbosity)) LogVerbosity = LogVerbosity.Normal;
+        if (!Enum.IsDefined(LogPanelState)) LogPanelState = LogPanelState.Expanded;
+
+        // Keep the legacy flag consistent with the state so a downgrade reads the right value.
+        LogPanelExpanded = LogPanelState == LogPanelState.Expanded;
     }
 }

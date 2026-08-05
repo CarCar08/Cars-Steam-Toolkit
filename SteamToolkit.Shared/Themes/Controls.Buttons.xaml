@@ -143,7 +143,7 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontWeight" Value="Normal"/>
-        <Setter Property="Padding" Value="{DynamicResource CompactButtonPadding}"/>
+        <Setter Property="Padding" Value="{DynamicResource ButtonPaddingCompact}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceOverlayBrush}"/>
@@ -154,7 +154,7 @@
 
     <!-- Small square button holding a single icon glyph, used for row actions. -->
     <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-        <Setter Property="Padding" Value="{DynamicResource CompactButtonPadding}"/>
+        <Setter Property="Padding" Value="{DynamicResource ButtonPaddingCompact}"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="MinWidth" Value="30"/>
     </Style>

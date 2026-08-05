@@ -15,22 +15,28 @@ public sealed record SteamStatus(bool IsRunning, int? ProcessId)
 
 /// <summary>
 /// Starting, stopping and restarting Steam.
-/// <para>Fixes carried over from V1:</para>
-/// <list type="bullet">
-/// <item><b>Graceful shutdown.</b> V1 only ever called <c>Kill()</c>. Hard-killing Steam is
-/// precisely what risks the config corruption the backup feature exists to mitigate. This
-/// asks Steam to close via <c>steam.exe -shutdown</c> first and escalates only on timeout.</item>
-/// <item><b>No handle leak.</b> V1 never disposed the <see cref="Process"/> objects returned by
-/// <c>GetProcessesByName</c>, and polled every two seconds for the life of a tray app.</item>
-/// <item><b>Real waits.</b> V1 slept a fixed 800 ms and hoped Steam had exited, which produced
-/// "Steam is already running" errors on restart. This polls for actual exit.</item>
-/// <item><b>Honest results.</b> Every method returns an <see cref="OpResult"/> instead of void,
-/// so callers can no longer log success for something that failed.</item>
-/// </list>
+///
+/// <para><b>Stop and Restart always force-kill, by design.</b> Asking Steam to close politely
+/// (<c>steam.exe -shutdown</c>) makes it show its own "closing game" dialog and take several
+/// seconds, which defeats the point of a restart tool. Every stop here ends the process tree
+/// immediately.</para>
+///
+/// <para>The trade-off is real and is mitigated elsewhere rather than ignored: hard-killing
+/// Steam is what can leave <c>config.vdf</c> / <c>loginusers.vdf</c> inconsistent, so
+/// "Back up before risky actions" defaults to on and the Backups page keeps verified restore
+/// points.</para>
+///
+/// <para>Other properties retained from V2: process handles are always disposed (V1 leaked one
+/// per poll, forever); waits poll for real exit rather than sleeping a fixed 800 ms and hoping,
+/// which is what produced "Steam is already running" on restart; and every method returns an
+/// <see cref="OpResult"/> so a caller can never log success for something that failed.</para>
 /// </summary>
 public sealed class SteamSessionService
 {
-    /// <summary>Every process Steam leaves behind. Ordered children-first so the tree unwinds cleanly.</summary>
+    /// <summary>
+    /// Every process Steam leaves behind, ordered children-first so nothing respawns a parent
+    /// mid-teardown.
+    /// </summary>
     private static readonly string[] SteamProcessNames =
     [
         "steamwebhelper",
@@ -41,8 +47,15 @@ public sealed class SteamSessionService
         "steam"
     ];
 
-    private static readonly TimeSpan GracefulShutdownTimeout = TimeSpan.FromSeconds(12);
-    private static readonly TimeSpan PostStopSettleDelay = TimeSpan.FromMilliseconds(400);
+    /// <summary>
+    /// How long Restart will wait for the killed tree to actually disappear before relaunching.
+    /// <c>Kill()</c> returns before Windows has released the process's file handles, and
+    /// relaunching too early is exactly what makes Steam complain it is already running. In
+    /// practice this resolves in 100-300 ms, so the restart still reads as instant.
+    /// </summary>
+    private static readonly TimeSpan ExitPollTimeout = TimeSpan.FromSeconds(5);
+
+    private static readonly TimeSpan ExitPollInterval = TimeSpan.FromMilliseconds(50);
 
     private readonly ISteamPathProvider _paths;
 
@@ -88,66 +101,65 @@ public sealed class SteamSessionService
     }
 
     /// <summary>
-    /// Asks Steam to shut down cleanly, escalating to a kill only if it does not exit in time.
+    /// Ends Steam immediately.
+    /// <para>
+    /// No <c>-shutdown</c> request and no timeout ladder: asking politely is what makes Steam
+    /// show its "closing game" dialog and stall for seconds. This kills the process tree
+    /// children-first and returns as soon as it is gone.
+    /// </para>
     /// </summary>
     public async Task<OpResult> StopAsync()
     {
-        if (!GetStatus().IsRunning && !AnySteamProcessAlive())
+        if (!AnySteamProcessAlive())
         {
             return OpResult.NoOp("Steam was not running.");
         }
 
-        var exePath = _paths.Current.ExePath;
-        var requestedGracefully = false;
-
-        if (exePath is not null)
-        {
-            try
-            {
-                using var shutdown = Process.Start(new ProcessStartInfo(exePath, "-shutdown") { UseShellExecute = true });
-                requestedGracefully = shutdown is not null;
-            }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
-            {
-                Warning?.Invoke($"Could not ask Steam to close cleanly ({ex.Message}); falling back to ending the process.");
-            }
-        }
-
-        if (requestedGracefully && await WaitForExitAsync(GracefulShutdownTimeout).ConfigureAwait(false))
-        {
-            await Task.Delay(PostStopSettleDelay).ConfigureAwait(false);
-            return OpResult.Success("Steam closed cleanly.");
-        }
-
-        if (requestedGracefully)
-        {
-            Warning?.Invoke($"Steam did not close within {GracefulShutdownTimeout.TotalSeconds:F0}s; ending the remaining processes.");
-        }
-
         var killed = await Task.Run(KillRemaining).ConfigureAwait(false);
-        await Task.Delay(PostStopSettleDelay).ConfigureAwait(false);
+
+        // Confirm rather than assume: a process needing elevation can survive Kill().
+        await WaitForExitAsync(ExitPollTimeout).ConfigureAwait(false);
 
         if (AnySteamProcessAlive())
         {
-            return OpResult.Failure("Some Steam processes are still running and could not be ended. They may require administrator rights.");
+            return OpResult.Failure(
+                "Some Steam processes are still running and could not be ended. They may require administrator rights.");
         }
 
         return killed == 0
-            ? OpResult.Success("Steam closed cleanly.")
+            ? OpResult.NoOp("Steam was not running.")
             : OpResult.Success($"Steam stopped ({killed} process(es) ended).");
     }
 
+    /// <summary>
+    /// Kills Steam and starts it again immediately.
+    /// <para>
+    /// The only wait is polling for the killed tree to actually disappear - typically 100-300 ms.
+    /// Skipping that is what produces Steam's "already running" error, because <c>Kill()</c>
+    /// returns before Windows has released the process's file handles.
+    /// </para>
+    /// </summary>
     public async Task<OpResult> RestartAsync(string extraArguments = "")
     {
-        var stop = await StopAsync().ConfigureAwait(false);
-        if (!stop.Ok) return stop;
+        var wasRunning = AnySteamProcessAlive();
+
+        if (wasRunning)
+        {
+            await Task.Run(KillRemaining).ConfigureAwait(false);
+
+            if (!await WaitForExitAsync(ExitPollTimeout).ConfigureAwait(false))
+            {
+                return OpResult.Failure(
+                    "Steam did not fully close, so it was not restarted. Some processes may require administrator rights.");
+            }
+        }
 
         var start = await LaunchAsync(extraArguments).ConfigureAwait(false);
         if (!start.Ok) return start;
 
-        return OpResult.Success(string.IsNullOrWhiteSpace(extraArguments)
-            ? "Steam restarted."
-            : $"Steam restarted with '{extraArguments.Trim()}'.");
+        var suffix = string.IsNullOrWhiteSpace(extraArguments) ? string.Empty : $" with '{extraArguments.Trim()}'";
+
+        return OpResult.Success(wasRunning ? $"Steam restarted{suffix}." : $"Steam started{suffix}.");
     }
 
     /// <summary>
@@ -244,7 +256,10 @@ public sealed class SteamSessionService
         }
     }
 
-    /// <summary>Polls until every Steam process has exited, or the timeout elapses.</summary>
+    /// <summary>
+    /// Polls until every Steam process has exited, or the timeout elapses.
+    /// The interval is deliberately short so a restart feels instant rather than stepped.
+    /// </summary>
     private async Task<bool> WaitForExitAsync(TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
@@ -252,7 +267,7 @@ public sealed class SteamSessionService
         while (DateTime.UtcNow < deadline)
         {
             if (!AnySteamProcessAlive()) return true;
-            await Task.Delay(250).ConfigureAwait(false);
+            await Task.Delay(ExitPollInterval).ConfigureAwait(false);
         }
 
         return !AnySteamProcessAlive();

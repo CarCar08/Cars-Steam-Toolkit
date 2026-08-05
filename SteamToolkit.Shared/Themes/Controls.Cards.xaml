@@ -16,7 +16,7 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusLg}"/>
         <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
-        <Setter Property="Margin" Value="{DynamicResource CardMargin}"/>
+        <Setter Property="Margin" Value="{DynamicResource CardMarginStacked}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 

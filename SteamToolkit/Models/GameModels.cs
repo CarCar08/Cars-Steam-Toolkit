@@ -39,6 +39,23 @@ public sealed record InstalledGame(
         ? $"Downloading {DownloadProgress:P0}"
         : IsFullyInstalled ? "Installed" : "Incomplete";
 
+    /// <summary>
+    /// Sort key for the Last Played column.
+    /// <para>
+    /// A DataGrid column bound to <see cref="LastPlayedDisplay"/> sorts the formatted string, so
+    /// "1 Apr 2019" lands before "2 Jan 2024" and "Never" falls somewhere in the middle. Sorting
+    /// on this instead keeps chronological order, with never-played games last.
+    /// </para>
+    /// </summary>
+    public DateTime LastPlayedSortKey => LastPlayed ?? DateTime.MinValue;
+
+    /// <summary>
+    /// Sort key for the Status column, for the same reason: alphabetical order on the display
+    /// string would put "Downloading" before "Installed" before "Incomplete", which is arbitrary.
+    /// Ranks by how much attention the game needs.
+    /// </summary>
+    public int StatusRank => IsDownloading ? 0 : IsFullyInstalled ? 2 : 1;
+
     /// <summary>Drive letter this game sits on, for the per-drive breakdown.</summary>
     public string DriveLabel => DriveLabelFor(LibraryPath);
 

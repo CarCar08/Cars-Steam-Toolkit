@@ -214,6 +214,62 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Test]
+    public void Log_panel_state_and_height_round_trip()
+    {
+        using (var service = NewService())
+        {
+            service.Save(new AppSettings { LogPanelState = LogPanelState.Hidden, LogPanelHeight = 240 });
+        }
+
+        using var reopened = NewService();
+        var loaded = reopened.Load().Settings;
+
+        Assert.Equal(LogPanelState.Hidden, loaded.LogPanelState);
+        Assert.Equal(240d, loaded.LogPanelHeight);
+    }
+
+    [Test]
+    public void Schema_2_log_panel_flag_migrates_to_the_new_state()
+    {
+        // A V2.0 file: no LogPanelState, only the old boolean.
+        _temp.WriteFile("settings.json", """
+            {
+              "SchemaVersion": 2,
+              "Theme": "Dark",
+              "LogPanelExpanded": false
+            }
+            """);
+
+        using var service = NewService();
+        var result = service.Load();
+
+        Assert.True(result.Migrated);
+        Assert.Equal(LogPanelState.Collapsed, result.Settings.LogPanelState,
+            "a collapsed V2 log must not silently reopen as expanded");
+    }
+
+    [Test]
+    public void Legacy_log_panel_flag_stays_consistent_with_the_new_state()
+    {
+        using var service = NewService();
+        service.Save(new AppSettings { LogPanelState = LogPanelState.Expanded });
+
+        // The old flag is still written so downgrading to a V2.0 build behaves.
+        Assert.Contains(File.ReadAllText(Path.Combine(_temp.Path, "settings.json")), "\"LogPanelExpanded\": true");
+    }
+
+    [Test]
+    public void Log_panel_height_is_clamped()
+    {
+        _temp.WriteFile("settings.json", """
+            { "SchemaVersion": 3, "Theme": "Dark", "LogPanelHeight": 9999 }
+            """);
+
+        using var service = NewService();
+        Assert.Equal(480d, service.Load().Settings.LogPanelHeight);
+    }
+
+    [Test]
     public void Empty_file_is_treated_as_corrupt()
     {
         _temp.WriteFile("settings.json", "   ");

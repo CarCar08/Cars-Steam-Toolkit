@@ -3,56 +3,110 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!--
-        Theme-INDEPENDENT design tokens: geometry, rhythm and motion. These do not change
-        between dark and light, so this dictionary is merged once and never swapped.
+        ============================================================================
+        DESIGN TOKENS - theme-independent geometry, rhythm and motion
+        ============================================================================
 
-        V1 scattered literal values across five view files - corner radii of 6 and 8 used
-        interchangeably, card widths of 180/220/260/280/300, and font sizes of
-        11/12/13/15/16/20/22 with no system behind them.
+        These do not change between dark and light, so this dictionary is merged once
+        and never swapped.
+
+        Every token here MUST be referenced by something. A guard test walks all theme
+        dictionaries and view XAML and fails if any key is unused - V2.0 accumulated 16
+        dead tokens while every view quietly hardcoded literals instead, which is how
+        the UI ended up with 14 different font sizes and spacing off a 4pt grid.
+        ============================================================================
     -->
 
-    <!-- ===================== Spacing scale (4pt grid) ===================== -->
-    <sys:Double x:Key="SpaceXs">4</sys:Double>
-    <sys:Double x:Key="SpaceSm">8</sys:Double>
-    <sys:Double x:Key="SpaceMd">12</sys:Double>
-    <sys:Double x:Key="SpaceLg">16</sys:Double>
-    <sys:Double x:Key="SpaceXl">24</sys:Double>
-    <sys:Double x:Key="Space2Xl">32</sys:Double>
+    <!-- ===================== TYPE SCALE =====================
+         Whole pixels only. V2.0 used half-point sizes (11.5 / 12.5 / 13.5) which never
+         land on a device pixel at 100% scaling and are a direct cause of soft-looking
+         text. Six sizes replace the fourteen that were in use. -->
+    <sys:Double x:Key="FontSizeStat">24</sys:Double>
+    <sys:Double x:Key="FontSizeDisplay">22</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">15</sys:Double>
+    <sys:Double x:Key="FontSizeBody">13</sys:Double>
+    <sys:Double x:Key="FontSizeSecondary">12</sys:Double>
+    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
 
-    <Thickness x:Key="CardPadding">16</Thickness>
-    <Thickness x:Key="CardMargin">0,0,12,12</Thickness>
-    <Thickness x:Key="PagePadding">24,20,24,20</Thickness>
-    <Thickness x:Key="ButtonPadding">14,7,14,7</Thickness>
-    <Thickness x:Key="CompactButtonPadding">10,5,10,5</Thickness>
-    <Thickness x:Key="InputPadding">10,7,10,7</Thickness>
+    <!-- ===================== ICON SIZES ===================== -->
+    <sys:Double x:Key="IconSizeSm">13</sys:Double>
+    <sys:Double x:Key="IconSizeMd">16</sys:Double>
+    <sys:Double x:Key="IconSizeLg">20</sys:Double>
+    <sys:Double x:Key="IconSizeXl">26</sys:Double>
+    <sys:Double x:Key="IconSizeHero">40</sys:Double>
 
-    <!-- ===================== Corner radii =====================
-         Small radii on purpose: Steam's own chrome is nearly square. 4px on interactive
-         elements and 8px on containers reads as "modern Steam" rather than generic rounded UI. -->
+    <!-- ===================== CONTROL SIZING =====================
+         One height for every button skin. Skins differ by colour only, so a Secondary
+         button sitting beside a primary action can no longer render at a different
+         height or a smaller font. Horizontal padding only - vertical centring comes
+         from MinHeight, which keeps the text baseline identical across skins. -->
+    <sys:Double x:Key="ButtonHeight">34</sys:Double>
+    <sys:Double x:Key="ButtonHeightHero">40</sys:Double>
+    <sys:Double x:Key="ButtonHeightCompact">28</sys:Double>
+    <sys:Double x:Key="InputHeight">34</sys:Double>
+
+    <Thickness x:Key="ButtonPadding">16,0,16,0</Thickness>
+    <Thickness x:Key="ButtonPaddingHero">22,0,22,0</Thickness>
+    <Thickness x:Key="ButtonPaddingCompact">10,0,10,0</Thickness>
+    <Thickness x:Key="InputPadding">10,0,10,0</Thickness>
+
+    <!-- ===================== CORNER RADII =====================
+         Small on purpose: Steam's own chrome is nearly square. Pill is reserved for
+         genuinely circular things (status dots, toggle tracks) - NOT for chips, where
+         it clamps to half the height and turns a short label into an ellipse. -->
     <CornerRadius x:Key="RadiusSm">4</CornerRadius>
     <CornerRadius x:Key="RadiusMd">6</CornerRadius>
     <CornerRadius x:Key="RadiusLg">8</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
 
-    <!-- ===================== Icon sizes ===================== -->
-    <sys:Double x:Key="IconSizeSm">13</sys:Double>
-    <sys:Double x:Key="IconSizeMd">16</sys:Double>
-    <sys:Double x:Key="IconSizeLg">20</sys:Double>
-    <sys:Double x:Key="IconSizeXl">26</sys:Double>
+    <!-- ===================== SPACING (4pt grid) ===================== -->
+    <Thickness x:Key="PagePadding">24,20,24,20</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="CardPaddingHero">20</Thickness>
+    <Thickness x:Key="StatTilePadding">16,12,16,12</Thickness>
 
-    <!-- ===================== Layout constants ===================== -->
-    <sys:Double x:Key="NavRailWidth">210</sys:Double>
+    <!--
+        Two card margins, deliberately separate. V2.0 had one value (0,0,12,12) meant for
+        WrapPanel grids that leaked into full-width stacked cards, so card right edges
+        differed by 12px on four pages depending on whether a view remembered to override it.
+    -->
+    <Thickness x:Key="CardMarginStacked">0,0,0,12</Thickness>
+    <Thickness x:Key="CardMarginGrid">0,0,12,12</Thickness>
+
+    <Thickness x:Key="CardActionRowMargin">0,12,0,0</Thickness>
+    <Thickness x:Key="PageHeaderMargin">0,4,0,20</Thickness>
+    <Thickness x:Key="SectionHeaderMargin">0,20,0,10</Thickness>
+    <Thickness x:Key="SectionHeaderFirstMargin">0,0,0,10</Thickness>
+    <Thickness x:Key="ButtonGap">0,0,8,0</Thickness>
+    <Thickness x:Key="RowGap">0,0,0,8</Thickness>
+    <Thickness x:Key="BannerMargin">0,0,0,12</Thickness>
+
+    <!-- ===================== LAYOUT ===================== -->
+    <GridLength x:Key="NavRailWidth">212</GridLength>
     <sys:Double x:Key="TitleBarHeight">36</sys:Double>
+    <sys:Double x:Key="StatusDotSize">8</sys:Double>
     <sys:Double x:Key="CardWidthNarrow">220</sys:Double>
     <sys:Double x:Key="CardWidthStandard">280</sys:Double>
     <sys:Double x:Key="CardWidthWide">340</sys:Double>
-    <sys:Double x:Key="LogPanelHeight">170</sys:Double>
+    <sys:Double x:Key="StatTileMinWidth">168</sys:Double>
+    <sys:Double x:Key="ListMaxHeight">300</sys:Double>
 
-    <!-- ===================== Motion =====================
-         Short enough to feel immediate; long enough to read as intentional. -->
+    <!-- Activity log. Pixel-sized so the panel keeps its height across maximise/restore. -->
+    <sys:Double x:Key="LogPanelHeightDefault">176</sys:Double>
+    <sys:Double x:Key="LogPanelHeightMin">88</sys:Double>
+    <sys:Double x:Key="LogPanelHeightMax">480</sys:Double>
+    <sys:Double x:Key="LogHeaderHeight">36</sys:Double>
+
+    <!-- ===================== MOTION =====================
+         Short enough to feel immediate, long enough to read as intentional.
+         A guard test requires every storyboard duration to be one of these, so motion
+         stays consistent instead of drifting per-control. -->
+    <Duration x:Key="DurationInstant">0:0:0.08</Duration>
     <Duration x:Key="DurationFast">0:0:0.12</Duration>
     <Duration x:Key="DurationNormal">0:0:0.18</Duration>
-    <KeyTime x:Key="KeyTimeFast">0:0:0.12</KeyTime>
-    <KeyTime x:Key="KeyTimeNormal">0:0:0.18</KeyTime>
+    <Duration x:Key="DurationSlow">0:0:0.28</Duration>
+
+    <!-- Indeterminate progress sweep. Long enough to read as continuous travel. -->
+    <Duration x:Key="DurationProgressSweep">0:0:1.4</Duration>
 
 </ResourceDictionary>

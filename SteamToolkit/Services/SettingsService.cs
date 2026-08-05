@@ -185,7 +185,16 @@ public sealed class SettingsService : IDisposable
 
         // Schema 0/1 (Steam Toolkit v1) -> 2. Every v1 property name is unchanged, so the
         // values already deserialised correctly and the new fields hold their defaults.
-        // Nothing further to translate; just record the new version.
+        // Nothing to translate.
+
+        // Schema 2 -> 3: the activity log gained a third state (Hidden) and a remembered height,
+        // replacing a single Expanded/Collapsed bool. Carry the old choice across rather than
+        // resetting everyone to the default.
+        if (settings.SchemaVersion < 3)
+        {
+            settings.LogPanelState = settings.LogPanelExpanded ? LogPanelState.Expanded : LogPanelState.Collapsed;
+        }
+
         settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
         return true;
     }
