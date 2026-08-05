@@ -91,6 +91,10 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
             {
                 IsConfirmingRestore = false;
                 OnPropertyChanged(nameof(HasSelectedBackup));
+
+                // The confirmation text names the specific backup, so it has to refresh with
+                // the selection - otherwise the prompt describes the previously selected file.
+                OnPropertyChanged(nameof(RestoreConfirmMessage));
             }
         }
     }

@@ -22,8 +22,17 @@ public sealed class SettingsPageViewModel : PageViewModelBase
         RefreshPathsCommand = new RelayCommand(_ => RefreshPaths());
         OpenDataFolderCommand = new RelayCommand(_ =>
             Log.Result(Services.Uri.OpenFolder(Services.Paths.DataDirectory, "the settings folder")));
+    }
 
+    /// <summary>
+    /// Path detection is deferred to first navigation. Doing it in the constructor would put a
+    /// registry read and several filesystem probes on the startup path, for a page the user may
+    /// never open - the same mistake V1 made by scanning the whole games library at launch.
+    /// </summary>
+    protected override Task OnActivatedAsync()
+    {
         RefreshPaths();
+        return Task.CompletedTask;
     }
 
     public override string Key => "settings";

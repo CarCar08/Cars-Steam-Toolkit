@@ -8,7 +8,7 @@
         <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
         <StackPanel>
 
             <Grid Margin="0,0,0,18">
@@ -97,20 +97,47 @@
                                     <Run Text="{Binding SteamUsedBytes, Converter={StaticResource Bytes}, Mode=OneWay}" FontWeight="SemiBold"/>
                                 </TextBlock>
 
-                                <!-- Drive-level bar: Steam vs everything else vs free. -->
-                                <Border Height="8" CornerRadius="{DynamicResource RadiusPill}"
-                                        Background="{DynamicResource SurfaceInsetBrush}" Margin="0,10,0,6">
-                                    <Grid>
+                                <!--
+                                    Drive bar: Steam vs everything else vs free.
+
+                                    Each segment carries its own corner radius rather than
+                                    relying on a rounded parent: a WPF Border does NOT clip its
+                                    children to its CornerRadius, so square segments inside a
+                                    rounded container visibly poke out at the ends. Only the
+                                    outer edges are rounded, which is what makes it read as one
+                                    continuous bar.
+
+                                    Height and radius are even numbers so the curve lands on
+                                    whole pixels at every common display scaling.
+                                -->
+                                <Border Height="10" CornerRadius="5" Margin="0,10,0,6"
+                                        Background="{DynamicResource SurfaceInsetBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        SnapsToDevicePixels="False">
+                                    <Grid SnapsToDevicePixels="False">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="{Binding SteamUsedFraction, Converter={x:Static sconv:FractionToStarConverter.Instance}}"/>
                                             <ColumnDefinition Width="{Binding OtherUsedFraction, Converter={x:Static sconv:FractionToStarConverter.Instance}}"/>
                                             <ColumnDefinition Width="{Binding FreeFraction, Converter={x:Static sconv:FractionToStarConverter.Instance}}"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Border Grid.Column="0" Background="{DynamicResource AccentBrush}" CornerRadius="{DynamicResource RadiusPill}"/>
-                                        <Border Grid.Column="1" Background="{DynamicResource TextTertiaryBrush}"/>
+                                        <Border Grid.Column="0" Background="{DynamicResource AccentBrush}"
+                                                CornerRadius="4,0,0,4" SnapsToDevicePixels="False"/>
+                                        <Border Grid.Column="1" Background="{DynamicResource TextTertiaryBrush}"
+                                                Opacity="0.55" SnapsToDevicePixels="False"/>
                                     </Grid>
                                 </Border>
+
+                                <!-- Legend, so the two filled colours are not a guessing game. -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                                            Background="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="Steam" Style="{StaticResource CaptionTextStyle}" Margin="5,0,12,0" VerticalAlignment="Center"/>
+                                    <Border Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                                            Background="{DynamicResource TextTertiaryBrush}" Opacity="0.55"/>
+                                    <TextBlock Text="Other" Style="{StaticResource CaptionTextStyle}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
 
                                 <TextBlock Style="{StaticResource CaptionTextStyle}">
                                     <Run Text="{Binding DriveFreeBytes, Converter={StaticResource Bytes}, Mode=OneWay}"/>

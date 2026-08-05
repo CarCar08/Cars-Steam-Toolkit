@@ -17,11 +17,16 @@ public sealed record InstalledGame(
     public string FullInstallPath => Path.Combine(LibraryPath, "steamapps", "common", InstallDir);
 
     /// <summary>
-    /// Steam sets StateFlags bit 2 (StateFullyInstalled) once a game is complete. V1 never read
-    /// StateFlags at all, so a half-downloaded game was reported as installed at its full size
-    /// and inflated every disk total.
+    /// Steam sets StateFlags bit 2 (StateFullyInstalled) once a game is complete.
+    /// <para>
+    /// <c>BytesToDownload</c> is NOT zero for an installed game - Steam leaves it holding the
+    /// size of the last download, with <c>BytesDownloaded</c> matching it. Requiring it to be
+    /// zero therefore reported nearly every installed game as "Incomplete". What actually
+    /// indicates completion is that nothing is left to fetch.
+    /// </para>
     /// </summary>
-    public bool IsFullyInstalled => (StateFlags & 4) != 0 && BytesToDownload == 0;
+    public bool IsFullyInstalled =>
+        (StateFlags & 4) != 0 && (BytesToDownload == 0 || BytesDownloaded >= BytesToDownload);
 
     public bool IsDownloading => BytesToDownload > 0 && BytesDownloaded < BytesToDownload;
 
@@ -37,10 +42,17 @@ public sealed record InstalledGame(
     /// <summary>Drive letter this game sits on, for the per-drive breakdown.</summary>
     public string DriveLabel => DriveLabelFor(LibraryPath);
 
+    /// <summary>
+    /// Drive letter for a path, always upper-cased. The registry and libraryfolders.vdf report
+    /// paths in whatever casing they were written with, so without this the same UI shows "c:"
+    /// for one library and "D:" for another.
+    /// </summary>
     internal static string DriveLabelFor(string path)
     {
         var root = Path.GetPathRoot(path);
-        return string.IsNullOrEmpty(root) ? path : root.TrimEnd(Path.DirectorySeparatorChar);
+        if (string.IsNullOrEmpty(root)) return path;
+
+        return root.TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant();
     }
 }
 

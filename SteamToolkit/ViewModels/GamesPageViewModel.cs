@@ -315,7 +315,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
 
         var match = accounts.FirstOrDefault(a => string.Equals(a.AccountName, current, StringComparison.OrdinalIgnoreCase))
                     ?? accounts.FirstOrDefault(a => a.IsMostRecent)
-                    ?? accounts.FirstOrDefault();
+                    ?? (accounts.Count > 0 ? accounts[0] : null);
 
         return match?.AccountId ?? 0;
     }

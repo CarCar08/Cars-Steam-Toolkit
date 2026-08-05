@@ -412,10 +412,13 @@ public sealed class DiskReclamationService
         return total;
     }
 
+    /// <summary>Upper-cased so library paths written in mixed casing all display consistently.</summary>
     private static string InstalledGameDriveLabel(string path)
     {
         var root = System.IO.Path.GetPathRoot(path);
-        return string.IsNullOrEmpty(root) ? path : root.TrimEnd(System.IO.Path.DirectorySeparatorChar);
+        if (string.IsNullOrEmpty(root)) return path;
+
+        return root.TrimEnd(System.IO.Path.DirectorySeparatorChar).ToUpperInvariant();
     }
 
     public static string FormatBytes(long bytes)

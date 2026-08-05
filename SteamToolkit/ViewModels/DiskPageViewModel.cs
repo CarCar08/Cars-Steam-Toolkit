@@ -78,6 +78,12 @@ public sealed class CleanupTargetViewModel : ViewModelBase
         FileCount = size.FileCount;
         Problem = size.Problem ?? string.Empty;
         Measured = true;
+
+        // SizeDisplay depends on all four values above, and each setter only notifies when its
+        // own value actually changed. Setting Bytes first raised SizeDisplay while Measured was
+        // still false - so the row re-rendered as "Not measured" and never updated again. Raise
+        // it once here, after every input is settled.
+        OnPropertyChanged(nameof(SizeDisplay));
     }
 }
 

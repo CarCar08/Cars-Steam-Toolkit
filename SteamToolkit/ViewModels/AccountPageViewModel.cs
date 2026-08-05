@@ -18,6 +18,7 @@ public sealed class AccountPageViewModel : PageViewModelBase
     private SteamAccount? _selectedAccount;
     private string _currentAccountName = "Unknown";
     private bool _isConfirmingSwitch;
+    private bool _isSteamRunning;
 
     public AccountPageViewModel(AppServices services) : base(services)
     {
@@ -62,8 +63,19 @@ public sealed class AccountPageViewModel : PageViewModelBase
         private set => SetProperty(ref _isConfirmingSwitch, value);
     }
 
-    /// <summary>Steam must be closed first, because it rewrites these settings as it exits.</summary>
-    public bool IsSteamRunning => Services.Session.GetStatus().IsRunning;
+    /// <summary>
+    /// Steam must be closed first, because it rewrites these settings as it exits.
+    /// <para>
+    /// Cached rather than probed in the getter: WPF evaluates a bound property many times, and
+    /// each probe enumerates system processes. The shell pushes updates here from its existing
+    /// status poll instead.
+    /// </para>
+    /// </summary>
+    public bool IsSteamRunning
+    {
+        get => _isSteamRunning;
+        private set => SetProperty(ref _isSteamRunning, value);
+    }
 
     public string SwitchConfirmMessage => SelectedAccount is null
         ? string.Empty
@@ -91,8 +103,6 @@ public sealed class AccountPageViewModel : PageViewModelBase
                 string.Equals(a.AccountName, current, StringComparison.OrdinalIgnoreCase));
 
             CurrentAccountName = match?.DisplayName ?? current ?? "Unknown";
-
-            OnPropertyChanged(nameof(IsSteamRunning));
 
             if (Accounts.Count == 0)
             {
@@ -136,5 +146,6 @@ public sealed class AccountPageViewModel : PageViewModelBase
         await LoadAsync().ConfigureAwait(true);
     }
 
-    public void NotifySteamStatusChanged() => OnPropertyChanged(nameof(IsSteamRunning));
+    /// <summary>Pushed from the shell's status poll, so this page never probes on its own.</summary>
+    public void NotifySteamStatusChanged(bool isRunning) => IsSteamRunning = isRunning;
 }

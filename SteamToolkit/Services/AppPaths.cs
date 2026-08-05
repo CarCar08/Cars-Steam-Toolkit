@@ -53,8 +53,11 @@ public sealed class AppPaths
     /// </summary>
     public static AppPaths Resolve(IReadOnlyList<string> commandLineArgs)
     {
-        var exePath = Environment.ProcessPath ?? System.Reflection.Assembly.GetEntryAssembly()?.Location ?? string.Empty;
-        var exeDir = Path.GetDirectoryName(exePath) ?? Environment.CurrentDirectory;
+        // Assembly.Location is deliberately not used as a fallback: it always returns an empty
+        // string in a single-file app, which is exactly how this ships.
+        var exePath = Environment.ProcessPath ?? string.Empty;
+        var exeDir = (exePath.Length > 0 ? Path.GetDirectoryName(exePath) : null)
+            ?? AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
 
         var forcedPortable = commandLineArgs.Any(a => a.Equals("--portable", StringComparison.OrdinalIgnoreCase));
         var hasMarker = MarkerExists(exeDir);

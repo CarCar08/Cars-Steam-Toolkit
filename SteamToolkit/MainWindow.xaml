@@ -12,7 +12,9 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource ShellBackgroundBrush}"
         UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        RenderOptions.BitmapScalingMode="HighQuality"
         SourceInitialized="Window_SourceInitialized"
         StateChanged="Window_StateChanged">
 

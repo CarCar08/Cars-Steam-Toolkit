@@ -138,7 +138,9 @@
         <Setter Property="SelectionMode" Value="Single"/>
         <Setter Property="SelectionUnit" Value="FullRow"/>
         <Setter Property="AlternationCount" Value="2"/>
-        <Setter Property="RowHeight" Value="38"/>
+        <!-- MinRowHeight, not RowHeight: a fixed height clips the text once Windows display
+             scaling is above 100%, or when the user has a larger system font size. -->
+        <Setter Property="MinRowHeight" Value="38"/>
         <Setter Property="EnableRowVirtualization" Value="True"/>
         <Setter Property="ColumnHeaderStyle" Value="{StaticResource DataGridColumnHeaderStyle}"/>
         <Setter Property="CellStyle" Value="{StaticResource DataGridCellStyle}"/>

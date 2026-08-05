@@ -285,7 +285,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         SteamStatusText = status.DisplayText;
 
         _services.Tray.UpdateStatus(status.IsRunning, status.ProcessId);
-        Account.NotifySteamStatusChanged();
+        Account.NotifySteamStatusChanged(status.IsRunning);
     }
 
     private async Task RefreshServerStatusAsync()

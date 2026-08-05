@@ -12,24 +12,56 @@ public partial class App : Application
     private SingleInstanceGuard? _instanceGuard;
     private MainWindow? _mainWindow;
 
+    /// <summary>
+    /// Set CSTK_TRACE=1 to write a startup trace beside the executable. Startup spans a mutex,
+    /// a named pipe, settings loading and theme application before any window exists, so when it
+    /// goes wrong there is otherwise nothing to look at.
+    /// </summary>
+    private static void Trace(string message)
+    {
+        if (Environment.GetEnvironmentVariable("CSTK_TRACE") != "1") return;
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Environment.ProcessPath ?? string.Empty);
+            if (string.IsNullOrEmpty(dir)) return;
+
+            File.AppendAllText(
+                Path.Combine(dir, "startup-trace.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} [{Environment.ProcessId}] {message}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Tracing must never affect startup.
+        }
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Trace($"OnStartup args=[{string.Join(' ', e.Args ?? Array.Empty<string>())}]");
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
+        // One binary, several roles. Setup and uninstall run before the single-instance guard,
+        // because setup's whole job may be to close a running copy and replace it.
+        if (TryRunSetupMode(e.Args ?? Array.Empty<string>())) return;
 
         // Only one instance may run. Without this, the run-at-startup shortcut (which launches
         // with --tray) plus a click on the desktop icon gives two processes, two status timers
         // and two writers racing on settings.json.
         _instanceGuard = SingleInstanceGuard.Acquire();
 
+        Trace($"instance guard: isFirst={_instanceGuard.IsFirstInstance}");
+
         if (!_instanceGuard.IsFirstInstance)
         {
             // Ask the running copy to show itself, then exit quietly.
             SingleInstanceGuard.SignalExistingInstance(TimeSpan.FromSeconds(2));
             _instanceGuard.Dispose();
+            Trace("exiting: another instance is already running");
             Shutdown();
             return;
         }
@@ -76,8 +108,44 @@ public partial class App : Application
         }
 
         viewModel.SetWindowVisible(!_services.StartHiddenInTray);
+        Trace("window shown; initialising view model");
 
         await viewModel.InitializeAsync().ConfigureAwait(true);
+        Trace("startup complete");
+    }
+
+    /// <summary>
+    /// Decides whether this launch is the setup wizard rather than the app.
+    ///
+    /// <para>Explicit flags win. Otherwise the executable's own name decides: the setup
+    /// deliverable is a copy of this same binary named "…Setup.exe", which is what lets one
+    /// build serve as the app, the installer, the uninstaller and the portable edition - and is
+    /// why the installer is half the size of V1's, which embedded a second copy of the whole
+    /// .NET runtime inside itself.</para>
+    /// </summary>
+    private bool TryRunSetupMode(IReadOnlyList<string> args)
+    {
+        var uninstall = args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase));
+        var setup = args.Any(a => a.Equals("--setup", StringComparison.OrdinalIgnoreCase));
+
+        if (!uninstall && !setup)
+        {
+            // Portable mode is explicitly not setup, even if the file has been renamed.
+            if (args.Any(a => a.Equals("--portable", StringComparison.OrdinalIgnoreCase))) return false;
+
+            var fileName = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? string.Empty);
+            if (!fileName.Contains("Setup", StringComparison.OrdinalIgnoreCase)) return false;
+
+            setup = true;
+        }
+
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+        var window = new Setup.SetupWindow(uninstall);
+        MainWindow = window;
+        window.Show();
+
+        return true;
     }
 
     protected override void OnExit(ExitEventArgs e)

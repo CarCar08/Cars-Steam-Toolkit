@@ -49,8 +49,16 @@
       CA1822: "can be marked static". Services here are instance types by design so they can
       be constructor-injected and substituted in tests, even where a given method happens not
       to touch instance state.
+
+      CA1305: wants an explicit IFormatProvider on every ToString. Every site it flags here
+      formats a date or number for display in the UI, where the *current* culture is the
+      correct choice - a user in Germany should see their own date format. Machine-readable
+      output (CSV, settings, registry) already passes InvariantCulture explicitly.
+
+      CA1001: App holds disposable services but is not itself IDisposable. WPF owns the
+      Application lifetime; teardown happens in OnExit, which is the framework's contract.
     -->
-    <NoWarn>$(NoWarn);WFAC010;CA1716;CA1000;CA1822</NoWarn>
+    <NoWarn>$(NoWarn);WFAC010;CA1716;CA1000;CA1822;CA1305;CA1001</NoWarn>
   </PropertyGroup>
 
   <!--

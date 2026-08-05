@@ -24,6 +24,16 @@
   </ItemGroup>
 
   <!--
+    The icon is embedded as well as set via ApplicationIcon so the tray can pick the exact
+    frame it needs. Icon.ExtractAssociatedIcon only ever returns one default-sized frame, which
+    Windows then rescales - the usual cause of a soft, blocky notification-area icon on a
+    high-DPI display.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="CarsSteamToolkit.app.ico" />
+  </ItemGroup>
+
+  <!--
     ============================================================================
     V1 SOURCES SUPERSEDED BY V2
     ============================================================================

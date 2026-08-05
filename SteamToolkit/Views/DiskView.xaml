@@ -8,7 +8,7 @@
         <sconv:CountToVisibilityConverter x:Key="CountToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
         <StackPanel>
 
             <Grid Margin="0,0,0,16">
@@ -111,8 +111,12 @@
                         <TextBlock Text="{Binding OrphanSummary}" Style="{StaticResource BodyTextStyle}"/>
                     </Border>
 
-                    <ItemsControl ItemsSource="{Binding Orphans}" Margin="0,10,0,0"
+                    <!-- Capped and scrollable: a library with many leftovers would otherwise
+                         push the action button far below the fold. -->
+                    <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled" Margin="0,10,0,0"
                                   Visibility="{Binding Orphans.Count, Converter={StaticResource CountToVis}}">
+                    <ItemsControl ItemsSource="{Binding Orphans}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,5,0,5">
@@ -142,6 +146,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </ScrollViewer>
 
                     <Button Content="Move selected to Recycle Bin" Style="{StaticResource DangerButtonStyle}"
                             Command="{Binding RemoveOrphansCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"

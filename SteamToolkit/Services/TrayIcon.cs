@@ -130,8 +130,32 @@ public sealed class TrayIcon : IDisposable
         _ => ToolTipIcon.None
     };
 
+    /// <summary>
+    /// Loads the notification-area icon at exactly the size Windows is asking for.
+    /// <para>
+    /// The .ico is embedded with frames from 16px to 256px. Selecting the frame that matches
+    /// <see cref="SystemInformation.SmallIconSize"/> - which already accounts for display
+    /// scaling - means Windows never has to rescale, which is what keeps the icon crisp at
+    /// 125%, 150% and 200%.
+    /// </para>
+    /// </summary>
     private static Icon? LoadIcon()
     {
+        var wanted = SystemInformation.SmallIconSize;
+
+        try
+        {
+            using var stream = typeof(TrayIcon).Assembly.GetManifestResourceStream("CarsSteamToolkit.app.ico");
+            if (stream is not null)
+            {
+                return new Icon(stream, wanted);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or OutOfMemoryException)
+        {
+            // Fall through to extracting from the executable.
+        }
+
         try
         {
             var path = Environment.ProcessPath;

@@ -7,7 +7,7 @@
         <sconv:StringToVisibilityConverter x:Key="StringToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
         <StackPanel>
 
             <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>

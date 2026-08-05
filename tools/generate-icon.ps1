@@ -1,99 +1,135 @@
-# One-off icon generator: draws a simple dark rounded-square with a Steam-blue "S" glyph,
-# renders at 256x256 PNG, then hand-packs a minimal single-frame PNG-in-ICO container.
-# Not part of the shipped app - run once (or whenever the icon needs regenerating).
+<#
+    Generates the application icon for Car's Steam Toolkit.
 
+    V1 shipped a single 256x256 frame, so Windows downscaled it for the tray, Alt-Tab and the
+    Start Menu, which looks soft at small sizes. This emits a proper multi-resolution .ico with
+    every size Windows asks for, and simplifies the artwork below 32px where fine detail turns
+    to mush.
+
+    Run from anywhere:  pwsh -File tools\generate-icon.ps1
+#>
+
+[CmdletBinding()]
 param(
-    [string[]]$OutputPaths = @(
-        (Join-Path $repoRoot "SteamToolkit\Assets\app.ico"),
-        (Join-Path $repoRoot "SteamToolkitInstaller\Assets\app.ico")
-    )
+    [string[]]$OutputPaths = @(),
+    [switch]$Quiet
 )
 
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$size = 256
-$bmp = New-Object System.Drawing.Bitmap $size, $size
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$g.Clear([System.Drawing.Color]::Transparent)
-
-# Rounded dark-navy square background
-$bgColor = [System.Drawing.Color]::FromArgb(255, 0x1B, 0x28, 0x38)
-$bgBrush = New-Object System.Drawing.SolidBrush $bgColor
-$radius = 48
-$rect = New-Object System.Drawing.Rectangle 0, 0, $size, $size
-
-function New-RoundedRectPath([System.Drawing.Rectangle]$r, [int]$rad) {
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = $rad * 2
-    $path.AddArc($r.X, $r.Y, $d, $d, 180, 90)
-    $path.AddArc($r.Right - $d, $r.Y, $d, $d, 270, 90)
-    $path.AddArc($r.Right - $d, $r.Bottom - $d, $d, $d, 0, 90)
-    $path.AddArc($r.X, $r.Bottom - $d, $d, $d, 90, 90)
-    $path.CloseFigure()
-    return $path
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if ($OutputPaths.Count -eq 0) {
+    $OutputPaths = @(Join-Path $repoRoot "SteamToolkit\Assets\app.ico")
 }
 
-$path = New-RoundedRectPath -r $rect -rad $radius
-$g.FillPath($bgBrush, $path)
+# Palette matches Palette.Dark.xaml so the icon belongs to the same design system.
+$navy      = [System.Drawing.Color]::FromArgb(255, 0x14, 0x1D, 0x28)
+$navyEdge  = [System.Drawing.Color]::FromArgb(255, 0x22, 0x30, 0x3F)
+$steamBlue = [System.Drawing.Color]::FromArgb(255, 0x66, 0xC0, 0xF4)
 
-# Border accent ring
-$accentColor = [System.Drawing.Color]::FromArgb(255, 0x66, 0xC0, 0xF4)
-$pen = New-Object System.Drawing.Pen $accentColor, 6
-$innerRect = New-Object System.Drawing.Rectangle 4, 4, ($size - 8), ($size - 8)
-$innerPath = New-RoundedRectPath -r $innerRect -rad ($radius - 4)
-$g.DrawPath($pen, $innerPath)
+$sizes = @(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 
-# Bold "S" glyph, centered
-$fontFamily = New-Object System.Drawing.FontFamily "Segoe UI"
-$fontStyleBold = [System.Drawing.FontStyle]::Bold
-$graphicsUnitPixel = [System.Drawing.GraphicsUnit]::Pixel
-$font = New-Object System.Drawing.Font($fontFamily, 150, $fontStyleBold, $graphicsUnitPixel)
-$textBrush = New-Object System.Drawing.SolidBrush $accentColor
-$text = "S"
-$textSize = $g.MeasureString($text, $font)
-$x = ($size - $textSize.Width) / 2
-$y = ($size - $textSize.Height) / 2 - 6
-$g.DrawString($text, $font, $textBrush, [float]$x, [float]$y)
+function New-IconBitmap([int]$size) {
+    $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bitmap)
 
-$g.Dispose()
+    $g.SmoothingMode     = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.Clear([System.Drawing.Color]::Transparent)
 
-# Save as PNG into a memory stream
+    $radius = [Math]::Max(2, [int]($size * 0.22))
+    $inset  = [Math]::Max(0, [int]($size * 0.02))
+    $rect   = New-Object System.Drawing.Rectangle($inset, $inset, ($size - 2 * $inset - 1), ($size - 2 * $inset - 1))
+
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = $radius * 2
+    $path.AddArc($rect.X, $rect.Y, $d, $d, 180, 90)
+    $path.AddArc(($rect.Right - $d), $rect.Y, $d, $d, 270, 90)
+    $path.AddArc(($rect.Right - $d), ($rect.Bottom - $d), $d, $d, 0, 90)
+    $path.AddArc($rect.X, ($rect.Bottom - $d), $d, $d, 90, 90)
+    $path.CloseFigure()
+
+    $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $navyEdge, $navy, 90)
+    $g.FillPath($brush, $path)
+    $brush.Dispose()
+
+    $fmt = New-Object System.Drawing.StringFormat
+    $fmt.Alignment = [System.Drawing.StringAlignment]::Center
+    $fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $textBrush = New-Object System.Drawing.SolidBrush($steamBlue)
+    $layout = New-Object System.Drawing.RectangleF(0, 0, $size, $size)
+
+    if ($size -ge 32) {
+        # Ring plus wordmark, where both still read clearly.
+        $ringWidth = [Math]::Max(1.0, $size * 0.055)
+        $ringInset = $size * 0.16
+        $pen = New-Object System.Drawing.Pen($steamBlue, $ringWidth)
+        $g.DrawEllipse($pen, $ringInset, $ringInset, ($size - 2 * $ringInset), ($size - 2 * $ringInset))
+        $pen.Dispose()
+
+        $font = New-Object System.Drawing.Font("Segoe UI", ($size * 0.40), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+    }
+    else {
+        # Below 32px a ring and a glyph collide into noise, so draw only the letterform.
+        $font = New-Object System.Drawing.Font("Segoe UI", ($size * 0.68), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+    }
+
+    $g.DrawString("S", $font, $textBrush, $layout, $fmt)
+
+    $font.Dispose(); $textBrush.Dispose(); $fmt.Dispose(); $path.Dispose(); $g.Dispose()
+    return $bitmap
+}
+
+# Render every size to an in-memory PNG.
+$frames = @()
+foreach ($size in $sizes) {
+    $bitmap = New-IconBitmap $size
+    $stream = New-Object System.IO.MemoryStream
+    $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+    $frames += [pscustomobject]@{ Size = $size; Bytes = $stream.ToArray() }
+    $stream.Dispose()
+    $bitmap.Dispose()
+}
+
+# Pack into an ICO container. Each frame is stored as PNG, which Windows Vista and later read
+# natively and which keeps the 256x256 frame small.
 $ms = New-Object System.IO.MemoryStream
-$bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-$pngBytes = $ms.ToArray()
-$ms.Dispose()
-$bmp.Dispose()
+$bw = New-Object System.IO.BinaryWriter($ms)
 
-foreach ($outPath in $OutputPaths) {
-    $dir = Split-Path $outPath -Parent
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+$bw.Write([UInt16]0)
+$bw.Write([UInt16]1)
+$bw.Write([UInt16]$frames.Count)
 
-    # Minimal ICO container wrapping a single 256x256 PNG-compressed frame.
-    $fs = [System.IO.File]::Open($outPath, [System.IO.FileMode]::Create)
-    $bw = New-Object System.IO.BinaryWriter $fs
+$offset = 6 + (16 * $frames.Count)
+foreach ($frame in $frames) {
+    # 0 means 256 in the ICO directory.
+    $dim = if ($frame.Size -ge 256) { 0 } else { $frame.Size }
 
-    # ICONDIR: reserved(2)=0, type(2)=1 (icon), count(2)=1
-    $bw.Write([UInt16]0)
+    $bw.Write([Byte]$dim)
+    $bw.Write([Byte]$dim)
+    $bw.Write([Byte]0)
+    $bw.Write([Byte]0)
     $bw.Write([UInt16]1)
-    $bw.Write([UInt16]1)
+    $bw.Write([UInt16]32)
+    $bw.Write([UInt32]$frame.Bytes.Length)
+    $bw.Write([UInt32]$offset)
 
-    # ICONDIRENTRY: width(1)=0(=256), height(1)=0(=256), colorcount(1)=0, reserved(1)=0,
-    # planes(2)=1, bitcount(2)=32, bytesInRes(4), imageOffset(4)
-    $bw.Write([byte]0)   # width 0 => 256
-    $bw.Write([byte]0)   # height 0 => 256
-    $bw.Write([byte]0)   # color count
-    $bw.Write([byte]0)   # reserved
-    $bw.Write([UInt16]1) # planes
-    $bw.Write([UInt16]32) # bitcount
-    $bw.Write([UInt32]$pngBytes.Length) # bytes in resource
-    $bw.Write([UInt32]22) # offset (6 header + 16 entry = 22)
+    $offset += $frame.Bytes.Length
+}
 
-    $bw.Write($pngBytes)
-    $bw.Flush()
-    $bw.Close()
-    $fs.Close()
+foreach ($frame in $frames) { $bw.Write($frame.Bytes) }
 
-    Write-Host "Wrote icon: $outPath ($($pngBytes.Length) bytes payload)"
+$bw.Flush()
+$iconBytes = $ms.ToArray()
+$bw.Dispose(); $ms.Dispose()
+
+foreach ($path in $OutputPaths) {
+    $dir = Split-Path -Parent $path
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+
+    [System.IO.File]::WriteAllBytes($path, $iconBytes)
+    if (-not $Quiet) {
+        Write-Host ("Wrote {0} ({1:N0} bytes, {2} sizes)" -f $path, $iconBytes.Length, $frames.Count)
+    }
 }
