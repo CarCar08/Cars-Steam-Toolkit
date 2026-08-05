@@ -36,7 +36,13 @@ public sealed class AppSettings
     /// <summary>Bumped only when a change cannot be handled by defaults alone.</summary>
     public const int CurrentSchemaVersion = 2;
 
-    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+    /// <summary>
+    /// Deliberately defaults to 0, not the current version. A Steam Toolkit v1 file has no
+    /// SchemaVersion field at all, so it deserialises to whatever this default is - and if that
+    /// default were the current version, a v1 file would look already-migrated and the upgrade
+    /// path would never run. <see cref="SettingsService"/> stamps the real version on save.
+    /// </summary>
+    public int SchemaVersion { get; set; }
 
     // ---- Steam launch ----
 

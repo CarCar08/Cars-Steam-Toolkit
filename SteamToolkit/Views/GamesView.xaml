@@ -1,0 +1,187 @@
+<UserControl x:Class="SteamToolkit.Views.GamesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sconv="clr-namespace:SteamToolkit.Shared.Converters;assembly=SteamToolkit.Shared">
+
+    <UserControl.Resources>
+        <sconv:BytesToHumanReadableConverter x:Key="Bytes"/>
+        <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <sconv:StringToVisibilityConverter x:Key="StringToVis"/>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Export CSV" Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"/>
+                <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding RefreshCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- STATS -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+            <Border Style="{StaticResource StatTileStyle}">
+                <StackPanel>
+                    <TextBlock Text="GAMES" Style="{StaticResource StatLabelTextStyle}"/>
+                    <TextBlock Text="{Binding TotalGames}" Style="{StaticResource StatValueTextStyle}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource StatTileStyle}">
+                <StackPanel>
+                    <TextBlock Text="TOTAL SIZE" Style="{StaticResource StatLabelTextStyle}"/>
+                    <TextBlock Text="{Binding TotalSize}" Style="{StaticResource StatValueTextStyle}"/>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Libraries}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource StatTileStyle}" MinWidth="190">
+                            <StackPanel>
+                                <TextBlock Text="{Binding DriveLabel}" Style="{StaticResource StatLabelTextStyle}"/>
+                                <TextBlock Style="{StaticResource TitleTextStyle}" Margin="0,4,0,0"
+                                           Text="{Binding TotalSizeOnDisk, Converter={StaticResource Bytes}, Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}">
+                                    <Run Text="{Binding GameCount, Mode=OneWay}"/><Run Text=" game(s)"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </WrapPanel>
+
+        <!-- Surfaces manifests that could not be read, instead of silently dropping games. -->
+        <Border Grid.Row="2" Style="{StaticResource InlineBannerStyle}"
+                Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding ProblemSummary}" Style="{StaticResource BodyTextStyle}"/>
+        </Border>
+
+        <!-- SEARCH + SORT -->
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <TextBox Style="{StaticResource SearchBoxStyle}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"/>
+                <TextBlock Text="{DynamicResource IconSearch}" FontFamily="{DynamicResource IconFont}"
+                           FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                           VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
+            </Grid>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Text="Sort by" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <RadioButton Content="Size" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortBySize, Mode=TwoWay}"/>
+                <RadioButton Content="Name" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByName, Mode=TwoWay}"/>
+                <RadioButton Content="Last played" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByLastPlayed, Mode=TwoWay}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- GRID -->
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}" Padding="0" Margin="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DataGrid Grid.Row="0" Style="{StaticResource DataGridStyle}"
+                          ItemsSource="{Binding GamesView}"
+                          SelectedItem="{Binding SelectedGame, Mode=TwoWay}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Game" Binding="{Binding Name}" Width="*" MinWidth="200"/>
+                        <DataGridTextColumn Header="Size" Width="110"
+                                            Binding="{Binding SizeOnDisk, Converter={StaticResource Bytes}, Mode=OneWay}"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="120"/>
+                        <DataGridTextColumn Header="Last played" Binding="{Binding LastPlayedDisplay}" Width="130"/>
+                        <DataGridTextColumn Header="Drive" Binding="{Binding DriveLabel}" Width="70"/>
+
+                        <DataGridTemplateColumn Header="Actions" Width="230">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource IconButtonStyle}" Content="Play" Margin="0,0,4,0"
+                                                ToolTip="Launch this game"
+                                                Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource IconButtonStyle}" Content="Folder" Margin="0,0,4,0"
+                                                ToolTip="Open the install folder"
+                                                Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource IconButtonStyle}" Content="Verify" Margin="0,0,4,0"
+                                                ToolTip="Verify this game's files in Steam"
+                                                Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource IconButtonStyle}" Content="Store"
+                                                ToolTip="Open the store page"
+                                                Command="{Binding DataContext.StorePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- LAUNCH OPTIONS EDITOR -->
+                <Border Grid.Row="1" Background="{DynamicResource SurfaceInsetBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
+                        Padding="14,12,14,12"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0" Style="{StaticResource TitleTextStyle}" VerticalAlignment="Center"
+                                       Text="{Binding SelectedGame.Name}"/>
+
+                            <Button Grid.Column="1" Content="Edit launch options" Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding EditLaunchOptionsCommand}"
+                                    Visibility="{Binding IsEditingLaunchOptions, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                        </Grid>
+
+                        <StackPanel Margin="0,10,0,0"
+                                    Visibility="{Binding IsEditingLaunchOptions, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,6"
+                                       Text="Steam must be closed to save this. A backup is taken automatically first."/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding LaunchOptionsText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Save" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveLaunchOptionsCommand}" Margin="0,0,8,0"/>
+                                <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelLaunchOptionsCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -83,6 +83,7 @@ public sealed class SettingsServiceTests : IDisposable
         var result = service.Load();
 
         Assert.True(result.Migrated, "a file without SchemaVersion must be recognised as v1");
+        Assert.Contains(result.Warning ?? string.Empty, "upgraded", "the user should be told the file was upgraded");
         Assert.False(result.WasReset, "migration must never be mistaken for a reset");
 
         // Every v1 preference must survive the upgrade untouched.
@@ -195,8 +196,9 @@ public sealed class SettingsServiceTests : IDisposable
 
         Assert.Equal(100, s.BackupRetentionCount);
         Assert.Equal(0, s.LowDiskThresholdGb);
+        // Out-of-range sizes are clamped to the nearest allowed bound, not reset to the default.
         Assert.Equal(900d, s.WindowWidth);
-        Assert.Equal(760d, s.WindowHeight);
+        Assert.Equal(600d, s.WindowHeight);
         Assert.Equal("Ctrl+Alt+R", s.GlobalHotkeyGesture);
     }
 

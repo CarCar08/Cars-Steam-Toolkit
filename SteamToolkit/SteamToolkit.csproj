@@ -15,12 +15,68 @@
 
   <!--
     UseWPF and UseWindowsForms each add a global "using" for their root namespace
-    (System.Windows / System.Windows.Forms). Both define types like Application/UserControl,
-    so having both global usings active makes every file ambiguous. Only the tray service
-    needs System.Windows.Forms, and it imports it locally, so drop the global one.
+    (System.Windows / System.Windows.Forms). Both define types like Application and UserControl,
+    so having both global usings active makes every file ambiguous. Only the tray service needs
+    System.Windows.Forms and it imports it locally, so drop the global one.
   -->
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <!--
+    ============================================================================
+    V1 SOURCES SUPERSEDED BY V2
+    ============================================================================
+    These files are kept on disk as a reference for the rewrite, but excluded
+    from the build. Their replacements:
+
+      Services\VdfParser.cs           -> SteamToolkit.Shared\Vdf\ (parser + writer)
+      Services\SteamPathService.cs    -> Steam\SteamPathResolver.cs
+      Services\SteamProcessService.cs -> Steam\SteamSessionService.cs
+      Services\SteamUriService.cs     -> Steam\SteamUriService.cs (returns OpResult)
+      Services\GamesLibraryService.cs -> Steam\GamesLibraryService.cs
+      Services\CacheCleanerService.cs -> Steam\DiskReclamationService.cs
+      Services\ConfigBackupService.cs -> Steam\BackupService.cs
+      Services\SteamStatusService.cs  -> Steam\SteamServerStatusService.cs
+      Services\ThemeService.cs        -> SteamToolkit.Shared\Theming\ThemeService.cs
+      Services\AppInfoService.cs      -> Services\AppInfo.cs
+      Services\TrayIconService.cs     -> Services\TrayIcon.cs
+      Services\*StartupShortcut*.cs   -> Services\ShortcutServices.cs
+      Models\InstalledGame.cs etc.    -> Models\GameModels.cs
+      ViewModels\*ViewModel.cs (V1)   -> ViewModels\*PageViewModel.cs
+      Views\GamesLibraryView.xaml     -> Views\GamesView.xaml
+
+    Delete this ItemGroup and the files together once the rewrite has settled.
+    ============================================================================
+  -->
+  <ItemGroup>
+    <Compile Remove="Services\VdfParser.cs" />
+    <Compile Remove="Services\SteamPathService.cs" />
+    <Compile Remove="Services\SteamProcessService.cs" />
+    <Compile Remove="Services\SteamUriService.cs" />
+    <Compile Remove="Services\GamesLibraryService.cs" />
+    <Compile Remove="Services\CacheCleanerService.cs" />
+    <Compile Remove="Services\ConfigBackupService.cs" />
+    <Compile Remove="Services\SteamStatusService.cs" />
+    <Compile Remove="Services\ThemeService.cs" />
+    <Compile Remove="Services\AppInfoService.cs" />
+    <Compile Remove="Services\TrayIconService.cs" />
+    <Compile Remove="Services\StartupShortcutService.cs" />
+    <Compile Remove="Services\AppStartupShortcutService.cs" />
+
+    <Compile Remove="Models\InstalledGame.cs" />
+    <Compile Remove="Models\LibraryFolder.cs" />
+    <Compile Remove="Models\SteamProcessInfo.cs" />
+    <Compile Remove="Models\DriveUsageInfo.cs" />
+
+    <Compile Remove="ViewModels\MainViewModel.cs" />
+    <Compile Remove="ViewModels\ControlViewModel.cs" />
+    <Compile Remove="ViewModels\GamesLibraryViewModel.cs" />
+    <Compile Remove="ViewModels\MaintenanceViewModel.cs" />
+    <Compile Remove="ViewModels\SettingsViewModel.cs" />
+
+    <Page Remove="Views\GamesLibraryView.xaml" />
+    <Compile Remove="Views\GamesLibraryView.xaml.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,9 +84,9 @@
   </ItemGroup>
 
   <!--
-    Shortcut creation uses late-bound COM (WScript.Shell via Type.GetTypeFromProgID) instead
-    of a compile-time COMReference: ResolveComReference (tlbimp) is an MSBuild task that only
-    runs under the .NET Framework version of MSBuild, not the .NET SDK's dotnet build/publish.
+    Shortcut creation uses late-bound COM (WScript.Shell via Type.GetTypeFromProgID) instead of
+    a compile-time COMReference: the ResolveComReference (tlbimp) MSBuild task only runs under
+    .NET Framework MSBuild, not the .NET SDK's dotnet build/publish pipeline.
   -->
 
 </Project>

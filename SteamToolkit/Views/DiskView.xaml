@@ -1,0 +1,157 @@
+<UserControl x:Class="SteamToolkit.Views.DiskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sconv="clr-namespace:SteamToolkit.Shared.Converters;assembly=SteamToolkit.Shared">
+
+    <UserControl.Resources>
+        <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <sconv:CountToVisibilityConverter x:Key="CountToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+        <StackPanel>
+
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Measure again" Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding MeasureCommand}" VerticalAlignment="Center"/>
+            </Grid>
+
+            <!-- ===================== CACHES ===================== -->
+            <TextBlock Text="STEAM CACHES" Style="{StaticResource SectionHeaderTextStyle}"/>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Targets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,6,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <CheckBox Grid.Column="0" Style="{StaticResource CheckBoxStyle}"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"/>
+
+                                    <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold"/>
+                                            <Border Style="{StaticResource ChipStyle}" Margin="8,0,0,0"
+                                                    Background="{DynamicResource WarningSubtleBrush}"
+                                                    BorderBrush="{DynamicResource WarningBrush}"
+                                                    Visibility="{Binding IsCaution, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="CAUTION" FontSize="9" FontWeight="Bold"
+                                                           Foreground="{DynamicResource WarningBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionTextStyle}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="2" Text="{Binding SizeDisplay}"
+                                               Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" MinWidth="90" TextAlignment="Right"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Style="{StaticResource DividerStyle}"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Select safe items" Style="{StaticResource LinkButtonStyle}"
+                                    Command="{Binding SelectAllSafeCommand}" Margin="0,0,14,0"/>
+                            <Button Content="Select none" Style="{StaticResource LinkButtonStyle}"
+                                    Command="{Binding SelectNoneCommand}"/>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center"
+                                   HorizontalAlignment="Right" Margin="0,0,14,0">
+                            <Run Text="Selected:"/>
+                            <Run Text="{Binding SelectedSizeDisplay, Mode=OneWay}" FontWeight="SemiBold"/>
+                        </TextBlock>
+
+                        <Button Grid.Column="2" Content="Clear selected" Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding CleanCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,20"
+                       Text="Steam is closed before clearing and started again afterwards. Nothing is deleted until you press Clear selected."/>
+
+            <!-- ===================== ORPHANS ===================== -->
+            <TextBlock Text="LEFTOVER GAME FOLDERS" Style="{StaticResource SectionHeaderTextStyle}"/>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource DescriptionTextStyle}" Margin="0,0,0,10"
+                               Text="Folders in your Steam libraries that no installed game claims. These are usually left behind by an uninstall. Removed folders go to the Recycle Bin, so anything removed by mistake can be restored."/>
+
+                    <Button Content="Scan for leftovers" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ScanOrphansCommand}" HorizontalAlignment="Left"/>
+
+                    <Border Style="{StaticResource InlineBannerStyle}" Margin="0,12,0,0"
+                            Visibility="{Binding HasOrphanSummary, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding OrphanSummary}" Style="{StaticResource BodyTextStyle}"/>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Orphans}" Margin="0,10,0,0"
+                                  Visibility="{Binding Orphans.Count, Converter={StaticResource CountToVis}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,5,0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Never pre-selected: detection is a heuristic. -->
+                                    <CheckBox Grid.Column="0" Style="{StaticResource CheckBoxStyle}"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"/>
+
+                                    <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Path}" Style="{StaticResource MonoTextStyle}" FontSize="11"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SizeDisplay}" Style="{StaticResource BodyTextStyle}"
+                                                   FontWeight="SemiBold" TextAlignment="Right"/>
+                                        <TextBlock Text="{Binding LastModifiedDisplay}" Style="{StaticResource CaptionTextStyle}"
+                                                   TextAlignment="Right"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Content="Move selected to Recycle Bin" Style="{StaticResource DangerButtonStyle}"
+                            Command="{Binding RemoveOrphansCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                            Visibility="{Binding Orphans.Count, Converter={StaticResource CountToVis}}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding BusyMessage}" Style="{StaticResource CaptionTextStyle}" Margin="0,12,0,0"
+                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

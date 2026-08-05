@@ -21,7 +21,13 @@ public sealed class SettingsService : IDisposable
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+
+        // Enums are stored by name so the file stays readable and reordering an enum can never
+        // silently change a saved preference. Registered here rather than as an attribute on
+        // each enum, so it also covers AppTheme, which lives in the shared library and should
+        // not carry serialization concerns.
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
     };
 
     /// <summary>Coalesces the burst of writes produced by flipping several toggles in a row.</summary>

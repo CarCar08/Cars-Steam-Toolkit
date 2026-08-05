@@ -1,0 +1,95 @@
+using System.IO;
+
+namespace SteamToolkit.Models;
+
+/// <summary>A game installed in a Steam library, read from its <c>appmanifest_*.acf</c>.</summary>
+public sealed record InstalledGame(
+    string AppId,
+    string Name,
+    string InstallDir,
+    long SizeOnDisk,
+    string LibraryPath,
+    DateTime? LastPlayed,
+    long StateFlags,
+    long BytesDownloaded,
+    long BytesToDownload)
+{
+    public string FullInstallPath => Path.Combine(LibraryPath, "steamapps", "common", InstallDir);
+
+    /// <summary>
+    /// Steam sets StateFlags bit 2 (StateFullyInstalled) once a game is complete. V1 never read
+    /// StateFlags at all, so a half-downloaded game was reported as installed at its full size
+    /// and inflated every disk total.
+    /// </summary>
+    public bool IsFullyInstalled => (StateFlags & 4) != 0 && BytesToDownload == 0;
+
+    public bool IsDownloading => BytesToDownload > 0 && BytesDownloaded < BytesToDownload;
+
+    public double DownloadProgress =>
+        BytesToDownload > 0 ? Math.Clamp((double)BytesDownloaded / BytesToDownload, 0, 1) : 1;
+
+    public string LastPlayedDisplay => LastPlayed is null ? "Never" : LastPlayed.Value.ToString("d MMM yyyy");
+
+    public string StatusDisplay => IsDownloading
+        ? $"Downloading {DownloadProgress:P0}"
+        : IsFullyInstalled ? "Installed" : "Incomplete";
+
+    /// <summary>Drive letter this game sits on, for the per-drive breakdown.</summary>
+    public string DriveLabel => DriveLabelFor(LibraryPath);
+
+    internal static string DriveLabelFor(string path)
+    {
+        var root = Path.GetPathRoot(path);
+        return string.IsNullOrEmpty(root) ? path : root.TrimEnd(Path.DirectorySeparatorChar);
+    }
+}
+
+/// <summary>One Steam library folder and the games in it.</summary>
+public sealed record LibraryFolder(string Path, IReadOnlyList<InstalledGame> Games)
+{
+    public long TotalSizeOnDisk => Games.Sum(g => g.SizeOnDisk);
+    public int GameCount => Games.Count;
+    public string DriveLabel => InstalledGame.DriveLabelFor(Path);
+}
+
+/// <summary>Steam-tracked usage on a drive, against that drive's real capacity.</summary>
+public sealed record DriveUsageInfo(string DriveLabel, long SteamUsedBytes, long DriveTotalBytes, long DriveFreeBytes)
+{
+    public double SteamUsedFraction =>
+        DriveTotalBytes > 0 ? Math.Clamp((double)SteamUsedBytes / DriveTotalBytes, 0, 1) : 0;
+
+    /// <summary>Everything else on the drive, so the bar can show Steam vs other vs free.</summary>
+    public double OtherUsedFraction
+    {
+        get
+        {
+            if (DriveTotalBytes <= 0) return 0;
+            var otherBytes = DriveTotalBytes - DriveFreeBytes - SteamUsedBytes;
+            return Math.Clamp((double)otherBytes / DriveTotalBytes, 0, 1);
+        }
+    }
+
+    public double FreeFraction =>
+        DriveTotalBytes > 0 ? Math.Clamp((double)DriveFreeBytes / DriveTotalBytes, 0, 1) : 0;
+}
+
+/// <summary>
+/// Result of scanning every library. <see cref="Problems"/> is the fix for V1's worst silent
+/// failure: a manifest that would not parse made the game disappear from the UI with no
+/// message at all, so the app confidently reported fewer games than were installed.
+/// </summary>
+public sealed record LibraryScanResult(
+    IReadOnlyList<InstalledGame> Games,
+    IReadOnlyList<LibraryFolder> Libraries,
+    IReadOnlyList<DriveUsageInfo> Drives,
+    IReadOnlyList<string> Problems)
+{
+    public long TotalSize => Games.Sum(g => g.SizeOnDisk);
+    public int TotalGames => Games.Count;
+
+    public static LibraryScanResult Empty { get; } = new(
+        Array.Empty<InstalledGame>(),
+        Array.Empty<LibraryFolder>(),
+        Array.Empty<DriveUsageInfo>(),
+        Array.Empty<string>());
+}

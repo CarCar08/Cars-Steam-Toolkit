@@ -18,6 +18,9 @@
 
     <!-- Test project only: never published, never shipped. Keeps the deliverable dependency-free. -->
     <IsPublishable>false</IsPublishable>
+
+    <!-- CA1707: underscores in test method names are deliberate - they read as sentences. -->
+    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

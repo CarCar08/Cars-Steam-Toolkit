@@ -1,164 +1,315 @@
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
-using SteamToolkit.Models;
+using System.Windows.Media.Animation;
 using SteamToolkit.Services;
+using SteamToolkit.Shared.Theming;
 using SteamToolkit.ViewModels;
 
 namespace SteamToolkit;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+    private readonly AppServices _services;
+    private readonly MainWindowViewModel _viewModel;
 
-    [DllImport("user32.dll")]
-    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
-
-    [DllImport("user32.dll")]
-    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-    private const int HotkeyId = 0x9001;
-    private const uint ModControl = 0x0002;
-    private const uint ModAlt = 0x0001;
-    private const uint VkR = 0x52; // 'R'
-    private const int WM_HOTKEY = 0x0312;
-
-    private readonly MainViewModel _vm;
-    private HwndSource? _hwndSource;
-    private bool _hotkeyRegistered;
     private bool _isTrulyClosing;
+    private bool _autoScrollLog = true;
+    private bool _hasWarnedAboutTray;
 
-    public MainWindow()
+    public MainWindow(AppServices services, MainWindowViewModel viewModel)
     {
+        _services = services;
+        _viewModel = viewModel;
+
         InitializeComponent();
+        DataContext = viewModel;
 
-        _vm = new MainViewModel();
-        DataContext = _vm;
-        _vm.LogEntries.CollectionChanged += LogEntries_CollectionChanged;
+        Width = services.CurrentSettings.WindowWidth;
+        Height = services.CurrentSettings.WindowHeight;
+        if (services.CurrentSettings.WindowMaximized) WindowState = WindowState.Maximized;
 
-        _vm.ShowWindowRequested += () => ShowFromTray();
-        _vm.ExitRequested += () => ExitApplication();
-        _vm.Settings.PropertyChanged += Settings_PropertyChanged;
-        _vm.ThemeService.ThemeApplied += theme => Dispatcher.Invoke(() => ApplyTitleBarTheme(theme));
+        viewModel.MinimizeRequested += () => WindowState = WindowState.Minimized;
+        viewModel.MaximizeRestoreRequested += ToggleMaximize;
+        viewModel.CloseRequested += Close;
+        viewModel.ShowWindowRequested += ShowAndActivate;
+        viewModel.ExitRequested += ExitApplication;
+        viewModel.PageChanged += PlayPageTransition;
 
-        Closing += MainWindow_Closing;
+        services.Theme.ThemeApplied += OnThemeApplied;
+        services.Log.Entries.CollectionChanged += (_, _) => ScrollLogToEnd();
+
+        Closing += OnClosing;
     }
 
-    private void LogEntries_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    // ================================================================
+    // Window chrome
+    // ================================================================
+
+    private void Window_SourceInitialized(object? sender, EventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Add)
-        {
-            Dispatcher.BeginInvoke(() => LogScrollViewer.ScrollToBottom());
-        }
+        var handle = new WindowInteropHelper(this).Handle;
+
+        HwndSource.FromHwnd(handle)?.AddHook(WndProc);
+        ApplyTitleBarTheme(_services.Theme.ResolvedTheme);
     }
 
-    private void Settings_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void Window_StateChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsViewModel.GlobalHotkeyEnabled))
-        {
-            UpdateGlobalHotkeyRegistration();
-        }
+        _viewModel.IsMaximized = WindowState == WindowState.Maximized;
+
+        // Minimising to the taskbar is not the same as hiding to the tray, but in both cases
+        // the window is not in front of the user, so status polling can slow down.
+        _viewModel.SetWindowVisible(WindowState != WindowState.Minimized && IsVisible);
     }
 
-    // ===================== Close-button behavior =====================
-
-    private void MainWindow_Closing(object? sender, CancelEventArgs e)
-    {
-        if (_isTrulyClosing) return;
-
-        if (_vm.AppSettings.CloseBehavior == CloseBehavior.MinimizeToTray)
-        {
-            e.Cancel = true;
-            Hide();
-        }
-        else
-        {
-            ExitApplication();
-        }
-    }
-
-    private void ExitApplication()
-    {
-        if (_hotkeyRegistered && _hwndSource is not null)
-        {
-            UnregisterHotKey(_hwndSource.Handle, HotkeyId);
-            _hotkeyRegistered = false;
-        }
-
-        _vm.Tray.Dispose();
-        _isTrulyClosing = true;
-        Application.Current.Shutdown();
-    }
-
-    private void ShowFromTray()
-    {
-        Show();
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-    }
-
-    // ===================== Global hotkey (Ctrl+Alt+R -> Quick Restart) =====================
-
-    private void UpdateGlobalHotkeyRegistration()
-    {
-        if (_hwndSource is null) return;
-
-        var wantEnabled = _vm.AppSettings.GlobalHotkeyEnabled;
-        if (wantEnabled && !_hotkeyRegistered)
-        {
-            if (RegisterHotKey(_hwndSource.Handle, HotkeyId, ModControl | ModAlt, VkR))
-            {
-                _hotkeyRegistered = true;
-                _vm.Log("Global hotkey Ctrl+Alt+R registered for Quick Restart.", LogLevel.Info);
-            }
-            else
-            {
-                _vm.Log("Could not register global hotkey Ctrl+Alt+R - it's likely already in use by another application.", LogLevel.Warning);
-            }
-        }
-        else if (!wantEnabled && _hotkeyRegistered)
-        {
-            UnregisterHotKey(_hwndSource.Handle, HotkeyId);
-            _hotkeyRegistered = false;
-        }
-    }
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        const int WM_GETMINMAXINFO = 0x0024;
+
+        if (msg == WM_GETMINMAXINFO)
         {
-            _ = _vm.Control.QuickRestartCommand.ExecuteAsync();
+            ConstrainMaximizedSize(hwnd, lParam);
             handled = true;
         }
 
         return IntPtr.Zero;
     }
 
-    // ===================== Dark/light title bar =====================
-
-    private void Window_SourceInitialized(object? sender, EventArgs e)
+    /// <summary>
+    /// Clamps the maximised size to the monitor's work area.
+    /// <para>
+    /// A WindowChrome window maximises to the full monitor bounds rather than the work area, so
+    /// without this it overflows by the resize-border thickness and - the visible symptom -
+    /// covers an auto-hidden taskbar, which can then never be revealed again.
+    /// </para>
+    /// </summary>
+    private static void ConstrainMaximizedSize(IntPtr hwnd, IntPtr lParam)
     {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        ApplyTitleBarTheme(_vm.ThemeService.CurrentResolvedTheme);
+        var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (monitor == IntPtr.Zero) return;
 
-        _hwndSource = HwndSource.FromHwnd(hwnd);
-        _hwndSource?.AddHook(WndProc);
-        UpdateGlobalHotkeyRegistration();
+        var monitorInfo = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(monitor, ref monitorInfo)) return;
+
+        var info = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+
+        var work = monitorInfo.rcWork;
+        var full = monitorInfo.rcMonitor;
+
+        info.ptMaxPosition.x = work.left - full.left;
+        info.ptMaxPosition.y = work.top - full.top;
+        info.ptMaxSize.x = work.right - work.left;
+        info.ptMaxSize.y = work.bottom - work.top;
+
+        Marshal.StructureToPtr(info, lParam, true);
     }
 
+    // ================================================================
+    // Theme
+    // ================================================================
+
+    private void OnThemeApplied(AppTheme theme)
+    {
+        if (Dispatcher.CheckAccess()) ApplyTitleBarTheme(theme);
+        else Dispatcher.Invoke(() => ApplyTitleBarTheme(theme));
+    }
+
+    /// <summary>
+    /// Keeps the OS window frame and shadow in step with the app theme. The title bar itself is
+    /// drawn by this app, but the frame around it is not.
+    /// </summary>
     private void ApplyTitleBarTheme(AppTheme theme)
     {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero) return;
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
 
-        int useImmersiveDarkMode = theme == AppTheme.Light ? 0 : 1;
-        if (DwmSetWindowAttribute(hwnd, 20, ref useImmersiveDarkMode, sizeof(int)) != 0)
-            DwmSetWindowAttribute(hwnd, 19, ref useImmersiveDarkMode, sizeof(int));
+        var useDark = theme == AppTheme.Dark ? 1 : 0;
+
+        // Attribute 20 on Windows 10 20H1+, 19 on earlier builds. A non-zero HRESULT from both
+        // just means this Windows version does not support it, which is not worth reporting.
+        if (DwmSetWindowAttribute(handle, 20, ref useDark, sizeof(int)) != 0)
+        {
+            _ = DwmSetWindowAttribute(handle, 19, ref useDark, sizeof(int));
+        }
+    }
+
+    // ================================================================
+    // Page transition
+    // ================================================================
+
+    /// <summary>A short fade so navigation reads as a deliberate change rather than a flicker.</summary>
+    private void PlayPageTransition()
+    {
+        if (PageHost is null) return;
+
+        var fade = new DoubleAnimation
+        {
+            From = 0,
+            To = 1,
+            Duration = TimeSpan.FromMilliseconds(140),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        PageHost.BeginAnimation(OpacityProperty, fade);
+    }
+
+    // ================================================================
+    // Activity log scrolling
+    // ================================================================
+
+    private void LogScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (sender is not ScrollViewer viewer) return;
+
+        // Only keep auto-scrolling while the user is already at the bottom. V1 forced a scroll
+        // on every entry, so reading back through the log during a long operation was impossible.
+        if (e.ExtentHeightChange == 0)
+        {
+            _autoScrollLog = viewer.VerticalOffset >= viewer.ScrollableHeight - 2;
+        }
+    }
+
+    private void ScrollLogToEnd()
+    {
+        if (!_autoScrollLog || LogScrollViewer is null) return;
+
+        Dispatcher.BeginInvoke(
+            new Action(() => LogScrollViewer.ScrollToEnd()),
+            System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // ================================================================
+    // Show / hide / exit
+    // ================================================================
+
+    public void ShowAndActivate()
+    {
+        if (Dispatcher.CheckAccess()) ShowCore();
+        else Dispatcher.Invoke(ShowCore);
+    }
+
+    private void ShowCore()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+
+        _viewModel.SetWindowVisible(true);
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_isTrulyClosing) return;
+
+        SaveWindowState();
+
+        if (_services.CurrentSettings.CloseBehavior == CloseBehavior.MinimizeToTray)
+        {
+            e.Cancel = true;
+            Hide();
+            _viewModel.SetWindowVisible(false);
+
+            // Say where the app went, once, so hiding never looks like a crash.
+            if (!_hasWarnedAboutTray)
+            {
+                _hasWarnedAboutTray = true;
+                _services.Tray.ShowBalloon(
+                    AppPaths.ProductName,
+                    "Still running in the notification area. Double-click the icon to reopen, or change this in Settings.",
+                    System.Windows.Forms.ToolTipIcon.Info);
+            }
+
+            return;
+        }
+
+        ExitApplication();
+    }
+
+    private void SaveWindowState()
+    {
+        var settings = _services.CurrentSettings;
+
+        settings.WindowMaximized = WindowState == WindowState.Maximized;
+
+        if (WindowState == WindowState.Normal)
+        {
+            settings.WindowWidth = Width;
+            settings.WindowHeight = Height;
+        }
+
+        _services.Settings.RequestSave(settings);
+    }
+
+    private void ExitApplication()
+    {
+        if (_isTrulyClosing) return;
+        _isTrulyClosing = true;
+
+        SaveWindowState();
+
+        _viewModel.Dispose();
+        _services.Dispose();
+
+        Application.Current.Shutdown();
+    }
+
+    // ================================================================
+    // Interop
+    // ================================================================
+
+    private const int MONITOR_DEFAULTTONEAREST = 0x00000002;
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int left;
+        public int top;
+        public int right;
+        public int bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public int dwFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int x;
+        public int y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
     }
 }

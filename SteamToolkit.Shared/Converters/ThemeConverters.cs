@@ -63,6 +63,36 @@ public sealed class StringToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>
+/// Turns a 0-1 fraction into a proportional <see cref="GridLength"/>, for segmented bars.
+/// <para>
+/// Proportional star sizing rather than a pixel width means the bar reflows correctly when the
+/// window is resized. V1 sized its usage bars with a hardcoded 228-pixel converter parameter,
+/// so they were wrong at any other width.
+/// </para>
+/// </summary>
+public sealed class FractionToStarConverter : IValueConverter
+{
+    /// <summary>Shared instance, so bars can use it without declaring a local resource.</summary>
+    public static FractionToStarConverter Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var fraction = value switch
+        {
+            double d when double.IsFinite(d) => Math.Clamp(d, 0, 1),
+            float f when float.IsFinite(f) => Math.Clamp(f, 0, 1),
+            _ => 0
+        };
+
+        // A zero-star column would collapse; keep a hair of width so rounding stays stable.
+        return new GridLength(Math.Max(fraction, 0.0001), GridUnitType.Star);
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Collapses an element when the bound collection is empty or null.</summary>
 public sealed class CountToVisibilityConverter : IValueConverter
 {

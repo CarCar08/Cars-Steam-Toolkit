@@ -25,17 +25,45 @@ public static class RepoLocator
     public static IReadOnlyList<string> NonPaletteThemeFiles() =>
         ThemeFiles().Where(f => !Path.GetFileName(f).StartsWith("Palette.", StringComparison.OrdinalIgnoreCase)).ToList();
 
-    /// <summary>All XAML in the app project (views, windows, App.xaml).</summary>
+    /// <summary>
+    /// XAML that is actually compiled into the app.
+    /// <para>
+    /// Superseded V1 views are kept on disk for reference but removed from the build via
+    /// <c>&lt;Page Remove&gt;</c> in the csproj. Those files still reference the old resource
+    /// keys, so scanning them would produce failures for code that no longer ships - the
+    /// exclusion list is read from the csproj so this stays correct as the rewrite settles.
+    /// </para>
+    /// </summary>
     public static IReadOnlyList<string> AppXamlFiles()
     {
         var appDir = Path.Combine(Root, "SteamToolkit");
         if (!Directory.Exists(appDir)) return Array.Empty<string>();
 
+        var excluded = ExcludedPages(appDir);
+
         return Directory.GetFiles(appDir, "*.xaml", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .Where(f => !excluded.Contains(Path.GetFileName(f)))
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
+    }
+
+    /// <summary>File names removed from the build by a <c>&lt;Page Remove&gt;</c> item.</summary>
+    private static HashSet<string> ExcludedPages(string appDir)
+    {
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var csproj = Path.Combine(appDir, "SteamToolkit.csproj");
+
+        if (!File.Exists(csproj)) return excluded;
+
+        foreach (var element in System.Xml.Linq.XDocument.Load(csproj).Descendants("Page"))
+        {
+            var remove = element.Attribute("Remove")?.Value;
+            if (remove is not null) excluded.Add(Path.GetFileName(remove));
+        }
+
+        return excluded;
     }
 
     private static string FindRoot()
