@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
 using SteamToolkit.Services;
@@ -39,8 +40,63 @@ public partial class MainWindow : Window
 
         services.Theme.ThemeApplied += OnThemeApplied;
         services.Log.Entries.CollectionChanged += (_, _) => ScrollLogToEnd();
+        viewModel.LogStateChanged += OnLogStateChanged;
+
+        LogRow.Height = new GridLength(services.CurrentSettings.LogPanelHeight, GridUnitType.Pixel);
+
+        // Ctrl+L cycles the log, so it stays reachable when fully hidden.
+        InputBindings.Add(new KeyBinding(viewModel.ToggleLogCommand, Key.L, ModifierKeys.Control));
 
         Closing += OnClosing;
+    }
+
+    // ================================================================
+    // Activity log panel
+    // ================================================================
+
+    /// <summary>
+    /// Animates the log row between its expanded height and the collapsed header strip.
+    /// <para>
+    /// The animation MUST be cleared on completion and the value assigned directly. A held
+    /// animation outranks local-value precedence in WPF's property system, which would leave the
+    /// GridSplitter unable to resize the row afterwards - the panel would look draggable and
+    /// simply refuse to move.
+    /// </para>
+    /// </summary>
+    private void OnLogStateChanged(LogPanelState state)
+    {
+        if (LogRow is null) return;
+
+        var target = state switch
+        {
+            LogPanelState.Expanded => Math.Clamp(_services.CurrentSettings.LogPanelHeight, 88, 480),
+            LogPanelState.Collapsed => 36,
+            _ => 0
+        };
+
+        var animation = new Shared.Animation.GridLengthAnimation
+        {
+            From = new GridLength(LogRow.ActualHeight, GridUnitType.Pixel),
+            To = new GridLength(target, GridUnitType.Pixel),
+            Duration = new Duration(TimeSpan.FromMilliseconds(180)),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        animation.Completed += (_, _) =>
+        {
+            LogRow.BeginAnimation(RowDefinition.HeightProperty, null);
+            LogRow.Height = new GridLength(target, GridUnitType.Pixel);
+        };
+
+        LogRow.BeginAnimation(RowDefinition.HeightProperty, animation);
+    }
+
+    private void LogSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (LogRow is null) return;
+
+        _services.CurrentSettings.LogPanelHeight = Math.Clamp(LogRow.ActualHeight, 88, 480);
+        _services.Settings.RequestSave(_services.CurrentSettings);
     }
 
     // ================================================================

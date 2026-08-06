@@ -146,25 +146,41 @@
 
                 <!-- CONTENT + LOG -->
                 <Grid Grid.Column="1" Background="{DynamicResource SurfaceBaseBrush}">
+                    <!--
+                        The log row is PIXEL-sized, not star-sized. That is what makes it keep
+                        its dragged height across maximise/restore while the page row absorbs
+                        the change. MinHeight on both rows plus ResizeBehavior below gives
+                        correct clamping in each direction.
+                    -->
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*" MinHeight="220"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition x:Name="LogRow" Height="176" MinHeight="36" MaxHeight="480"/>
                     </Grid.RowDefinitions>
 
                     <ContentControl x:Name="PageHost" Grid.Row="0" Content="{Binding CurrentPage}" Focusable="False"/>
 
+                    <GridSplitter x:Name="LogSplitter" Grid.Row="1"
+                                  Style="{StaticResource HorizontalGridSplitterStyle}"
+                                  ResizeDirection="Rows"
+                                  ResizeBehavior="PreviousAndNext"
+                                  DragCompleted="LogSplitter_DragCompleted"
+                                  ToolTip="Drag to resize the activity log"
+                                  Visibility="{Binding IsLogVisible, Converter={StaticResource BoolToVis}}"/>
+
                     <!-- ACTIVITY LOG -->
-                    <Border Grid.Row="1"
+                    <Border Grid.Row="2"
                             Background="{DynamicResource SurfaceSunkenBrush}"
                             BorderBrush="{DynamicResource BorderSubtleBrush}"
-                            BorderThickness="0,1,0,0">
+                            BorderThickness="0,1,0,0"
+                            Visibility="{Binding IsLogVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Height="34">
+                            <Grid Grid.Row="0" MinHeight="{StaticResource LogHeaderHeight}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>

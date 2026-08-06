@@ -61,7 +61,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private string _steamStatusText = "Steam: checking...";
     private bool _isServicesOnline;
     private string _servicesStatusText = "Services: checking...";
-    private bool _isLogExpanded = true;
+    private LogPanelState _logState = LogPanelState.Expanded;
     private bool _isWindowVisible = true;
     private bool _isMaximized;
     private bool _disposed;
@@ -92,7 +92,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         CopyLogCommand = new RelayCommand(_ => CopyLog());
         ExportLogCommand = new RelayCommand(_ => ExportLog());
         ClearLogCommand = new RelayCommand(_ => _services.Log.Clear());
-        ToggleLogCommand = new RelayCommand(_ => IsLogExpanded = !IsLogExpanded);
+        ToggleLogCommand = new RelayCommand(_ =>
+            LogState = LogState == LogPanelState.Expanded ? LogPanelState.Collapsed : LogPanelState.Expanded);
+        HideLogCommand = new RelayCommand(_ => LogState = LogPanelState.Hidden);
+        ShowLogCommand = new RelayCommand(_ => LogState = LogPanelState.Expanded);
 
         MinimizeCommand = new RelayCommand(_ => MinimizeRequested?.Invoke());
         MaximizeRestoreCommand = new RelayCommand(_ => MaximizeRestoreRequested?.Invoke());
@@ -155,20 +158,37 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     // ===================== Log panel =====================
 
-    public bool IsLogExpanded
+    /// <summary>
+    /// Three states rather than two. Collapsed keeps the header strip - which carries the entry
+    /// count and the copy/export/clear buttons - while Hidden reclaims that space entirely.
+    /// </summary>
+    public LogPanelState LogState
     {
-        get => _isLogExpanded;
+        get => _logState;
         set
         {
-            if (!SetProperty(ref _isLogExpanded, value)) return;
+            if (!SetProperty(ref _logState, value)) return;
 
+            OnPropertyChanged(nameof(IsLogExpanded));
+            OnPropertyChanged(nameof(IsLogVisible));
             OnPropertyChanged(nameof(LogToggleGlyph));
-            _services.CurrentSettings.LogPanelExpanded = value;
+
+            _services.CurrentSettings.LogPanelState = value;
+            _services.CurrentSettings.LogPanelExpanded = value == LogPanelState.Expanded;
             _services.Settings.RequestSave(_services.CurrentSettings);
+
+            LogStateChanged?.Invoke(value);
         }
     }
 
+    public bool IsLogExpanded => LogState == LogPanelState.Expanded;
+
+    public bool IsLogVisible => LogState != LogPanelState.Hidden;
+
     public string LogToggleGlyph => Glyph(IsLogExpanded ? "IconChevronDown" : "IconChevronUp");
+
+    /// <summary>Raised so the window can animate the row height.</summary>
+    public event Action<LogPanelState>? LogStateChanged;
 
     public string LogSummary => $"{ActivityLog.Entries.Count} entries";
 
@@ -201,6 +221,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public RelayCommand ExportLogCommand { get; }
     public RelayCommand ClearLogCommand { get; }
     public RelayCommand ToggleLogCommand { get; }
+    public RelayCommand HideLogCommand { get; }
+    public RelayCommand ShowLogCommand { get; }
     public RelayCommand MinimizeCommand { get; }
     public RelayCommand MaximizeRestoreCommand { get; }
     public RelayCommand CloseCommand { get; }
@@ -210,7 +232,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>Called once after the window exists and settings have loaded.</summary>
     public async Task InitializeAsync()
     {
-        IsLogExpanded = _services.CurrentSettings.LogPanelExpanded;
+        LogState = _services.CurrentSettings.LogPanelState;
         _services.Log.VerboseEnabled = _services.CurrentSettings.LogVerbosity == LogVerbosity.Verbose;
 
         _services.Log.Entries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(LogSummary));
@@ -356,6 +378,13 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void OnNotableEntry(LogEntry entry)
     {
+        // The log is where failures go. Silently keeping it hidden is how a user misses one,
+        // so a warning or error reveals the panel rather than disappearing into it.
+        if (entry.Level is LogLevel.Warning or LogLevel.Error && LogState == LogPanelState.Hidden)
+        {
+            LogState = LogPanelState.Collapsed;
+        }
+
         if (!_services.CurrentSettings.ShowNotifications) return;
 
         // Only notify when the window is not in front of the user anyway.
