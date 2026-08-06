@@ -8,11 +8,11 @@
         <sconv:BoolToStatusBrushConverter x:Key="StatusBrush"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel>
 
             <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="0,4,0,18"/>
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="{StaticResource PageHeaderMargin}"/>
 
             <!-- Inline rather than a modal dialog, matching the rest of the UI. -->
             <Border Style="{StaticResource InlineBannerStyle}"
@@ -21,42 +21,42 @@
             </Border>
 
             <!-- ===================== REPAIR ===================== -->
-            <TextBlock Text="REPAIR" Style="{StaticResource SectionHeaderTextStyle}"/>
+            <TextBlock Text="REPAIR" Style="{StaticResource SectionHeaderFirstTextStyle}"/>
             <WrapPanel Margin="0,0,0,12">
 
-                <Border Style="{StaticResource CardStyle}" Width="330">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Full Repair" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
                                    Text="Closes Steam, backs up your configuration, clears its caches, starts Steam again and then verifies its files. Each step reports its own result."/>
                         <Button Content="Run Full Repair" Style="{StaticResource GoButtonStyle}"
-                                Command="{Binding FullRepairCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding FullRepairCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="330">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Verify Steam's Files" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
                                    Text="Checks the Steam client itself for damaged files and repairs them. This is separate from verifying an individual game, which is done from the Games page."/>
                         <Button Content="Verify Client Files" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding VerifyCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding VerifyCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="330">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Steam Servers" Style="{StaticResource TitleTextStyle}"/>
 
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
-                            <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                            <Ellipse Width="{StaticResource StatusDotSize}" Height="{StaticResource StatusDotSize}" VerticalAlignment="Center"
                                      Fill="{Binding IsStoreOnline, Converter={StaticResource StatusBrush}}"/>
                             <TextBlock Text="Store" Style="{StaticResource BodyTextStyle}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding StoreStatus}" Style="{StaticResource CaptionTextStyle}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                            <Ellipse Width="{StaticResource StatusDotSize}" Height="{StaticResource StatusDotSize}" VerticalAlignment="Center"
                                      Fill="{Binding IsCommunityOnline, Converter={StaticResource StatusBrush}}"/>
                             <TextBlock Text="Community" Style="{StaticResource BodyTextStyle}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding CommunityStatus}" Style="{StaticResource CaptionTextStyle}" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -66,13 +66,13 @@
                                    Text="This checks whether Steam answers from this computer, not Valve's own service status."/>
 
                         <Button Content="Check again" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RefreshStatusCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                Command="{Binding RefreshStatusCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
             </WrapPanel>
 
             <!-- ===================== BACKUPS ===================== -->
-            <TextBlock Text="CONFIGURATION BACKUPS" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,10,0,10"/>
+            <TextBlock Text="CONFIGURATION BACKUPS" Style="{StaticResource SectionHeaderTextStyle}"/>
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
@@ -81,9 +81,9 @@
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                         <Button Content="Back up now" Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding BackupNowCommand}" Margin="0,0,8,0"/>
+                                Command="{Binding BackupNowCommand}" Margin="{StaticResource ButtonGap}"/>
                         <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RefreshBackupsCommand}" Margin="0,0,8,0"/>
+                                Command="{Binding RefreshBackupsCommand}" Margin="{StaticResource ButtonGap}"/>
                         <Button Content="Open folder" Style="{StaticResource SecondaryButtonStyle}"
                                 Command="{Binding OpenBackupFolderCommand}"/>
                     </StackPanel>
@@ -112,9 +112,9 @@
                                         </TextBlock>
                                     </StackPanel>
 
-                                    <Border Grid.Column="1" Style="{StaticResource ChipStyle}" Margin="0,0,10,0"
+                                    <Border Grid.Column="1" Style="{StaticResource ChipStyle}" Margin="{StaticResource ButtonGap}"
                                             Visibility="{Binding IsProtected, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="KEPT" FontSize="9" FontWeight="Bold"
+                                        <TextBlock Text="KEPT" Style="{StaticResource ChipTextStyle}"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </Border>
 
@@ -128,9 +128,9 @@
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
                                 Visibility="{Binding IsConfirmingRestore, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
                         <Button Content="Verify" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding VerifyBackupCommand}" IsEnabled="{Binding HasSelectedBackup}" Margin="0,0,8,0"/>
+                                Command="{Binding VerifyBackupCommand}" IsEnabled="{Binding HasSelectedBackup}" Margin="{StaticResource ButtonGap}"/>
                         <Button Content="Restore..." Style="{StaticResource WarningButtonStyle}"
-                                Command="{Binding RequestRestoreCommand}" IsEnabled="{Binding HasSelectedBackup}" Margin="0,0,8,0"/>
+                                Command="{Binding RequestRestoreCommand}" IsEnabled="{Binding HasSelectedBackup}" Margin="{StaticResource ButtonGap}"/>
                         <Button Content="Delete" Style="{StaticResource DangerButtonStyle}"
                                 Command="{Binding DeleteBackupCommand}" IsEnabled="{Binding HasSelectedBackup}"/>
                     </StackPanel>
@@ -142,7 +142,7 @@
                         </Border>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Yes, restore" Style="{StaticResource DangerButtonStyle}"
-                                    Command="{Binding ConfirmRestoreCommand}" Margin="0,0,8,0"/>
+                                    Command="{Binding ConfirmRestoreCommand}" Margin="{StaticResource ButtonGap}"/>
                             <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
                                     Command="{Binding CancelRestoreCommand}"/>
                         </StackPanel>

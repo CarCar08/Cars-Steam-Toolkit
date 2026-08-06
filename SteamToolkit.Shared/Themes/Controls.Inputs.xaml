@@ -2,52 +2,90 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Text boxes, checkboxes, radio buttons, toggle switches and combo boxes.
+        ============================================================================
+        INPUTS
+        ============================================================================
 
-        V1 styled none of these beyond setting a foreground, so every radio button and check
-        box rendered with the stock light-grey Aero glyph on a dark background, and text boxes
-        kept their default white chrome. Full templates are supplied here so nothing falls
-        back to system chrome in either theme.
+        Two rules apply throughout, both guard-tested:
+
+        1. NEVER ANIMATE A BRUSH. Palette brushes are frozen, and a frozen Freezable
+           throws if animated. Motion is always Opacity on an overlay layer, or a named
+           Transform. Every animated transform carries x:Name - an unnamed one is frozen
+           along with the template and throws at runtime.
+
+        2. SELECTION AND HOVER MUST TARGET DIFFERENT LAYERS. V2.0 had IsChecked and
+           IsMouseOver both writing Surface.Background on SegmentedRadioStyle, and the
+           later trigger won - so hovering the selected sort button made it look
+           unselected. Reordering only hides that; separating the layers removes it.
+
+        Focus never changes BorderThickness. V2.0 went 1 -> 2 on focus with no padding
+        compensation, jolting content 1px on every tab.
+        ============================================================================
     -->
 
     <!-- ===================== TextBox ===================== -->
     <Style x:Key="TextBoxStyle" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="Background" Value="{DynamicResource SurfaceInsetBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="MinHeight" Value="{DynamicResource InputHeight}"/>
         <Setter Property="Padding" Value="{DynamicResource InputPadding}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Surface"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{DynamicResource RadiusSm}"
-                            SnapsToDevicePixels="True">
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                      Focusable="False"
-                                      HorizontalScrollBarVisibility="Hidden"
-                                      VerticalScrollBarVisibility="Hidden"/>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="FocusRing"
+                                CornerRadius="6" Margin="-3"
+                                BorderThickness="2"
+                                BorderBrush="{DynamicResource BorderFocusBrush}"
+                                Opacity="0"/>
+
+                        <Border x:Name="Surface"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource RadiusSm}"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}"/>
-                            <Setter TargetName="Surface" Property="BorderThickness" Value="2"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="FocusRing"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="FocusRing"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource DisabledBgBrush}"/>
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.5"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -58,13 +96,13 @@
 
     <!-- Search field: same chrome, with room for a leading glyph supplied by the view. -->
     <Style x:Key="SearchBoxStyle" TargetType="TextBox" BasedOn="{StaticResource TextBoxStyle}">
-        <Setter Property="Padding" Value="30,7,10,7"/>
+        <Setter Property="Padding" Value="32,0,10,0"/>
     </Style>
 
     <!-- ===================== CheckBox ===================== -->
     <Style x:Key="CheckBoxStyle" TargetType="CheckBox">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -72,25 +110,38 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <!-- Even 18px box so the 1px border and 3px radius stay sharp at 125% and 150%. -->
-                        <Border x:Name="Box"
-                                Width="18" Height="18"
-                                Background="{DynamicResource SurfaceInsetBrush}"
-                                BorderBrush="{DynamicResource BorderStrongBrush}"
-                                BorderThickness="1"
-                                CornerRadius="3"
-                                VerticalAlignment="Center"
-                                SnapsToDevicePixels="False">
-                            <TextBlock x:Name="Tick"
-                                       Text="{DynamicResource IconSuccess}"
-                                       FontFamily="{DynamicResource IconFont}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextOnAccentBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Visibility="Collapsed"/>
-                        </Border>
-                        <ContentPresenter Margin="9,0,0,0"
+                        <Grid VerticalAlignment="Center">
+                            <Border x:Name="FocusRing"
+                                    CornerRadius="6" Margin="-3"
+                                    BorderThickness="2"
+                                    BorderBrush="{DynamicResource BorderFocusBrush}"
+                                    Opacity="0"/>
+
+                            <!-- Even 18px so the 1px border and 3px radius stay sharp at 125% and 150%. -->
+                            <Border x:Name="Box"
+                                    Width="18" Height="18"
+                                    Background="{DynamicResource SurfaceInsetBrush}"
+                                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    SnapsToDevicePixels="False">
+                                <TextBlock x:Name="Tick"
+                                           Text="{DynamicResource IconSuccess}"
+                                           FontFamily="{DynamicResource IconFont}"
+                                           FontSize="{DynamicResource FontSizeSecondary}"
+                                           Foreground="{DynamicResource TextOnAccentBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Opacity="0"
+                                           RenderTransformOrigin="0.5,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <ScaleTransform x:Name="TickScale" ScaleX="0.5" ScaleY="0.5"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Border>
+                        </Grid>
+
+                        <ContentPresenter Margin="10,0,0,0"
                                           VerticalAlignment="Center"
                                           RecognizesAccessKey="True"/>
                     </StackPanel>
@@ -98,19 +149,58 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentBrush}"/>
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Tick"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                        <DoubleAnimation Storyboard.TargetName="TickScale"
+                                                         Storyboard.TargetProperty="ScaleX"
+                                                         To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.6"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="TickScale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.6"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Tick"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="TickScale"
+                                                         Storyboard.TargetProperty="ScaleX"
+                                                         To="0.5" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="TickScale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         To="0.5" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.7"/>
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}"/>
-                            <Setter TargetName="Box" Property="BorderThickness" Value="2"/>
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource DisabledBgBrush}"/>
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource DisabledBorderBrush}"/>
+                            <Setter TargetName="Box" Property="Opacity" Value="0.45"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -119,70 +209,102 @@
     </Style>
 
     <!-- ===================== Toggle switch =====================
-         V1's toggle drew a hardcoded white thumb, which on the light palette sat on a
-         near-white track and was effectively invisible in the off state. The thumb now uses
-         surface tokens on both sides of the switch. -->
+         The thumb slides on a named TranslateTransform instead of teleporting between
+         alignments, which is what V2.0 did. -->
     <Style x:Key="ToggleSwitchStyle" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Focusable" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
-                <!--
-                    Even dimensions throughout (44x24 track, 18px thumb, 3px inset) so every
-                    edge lands on a whole pixel at 100%, 125%, 150% and 200% scaling. Odd sizes
-                    put the thumb on a half-pixel at common DPI settings, which is what makes a
-                    switch look soft and slightly misaligned.
-
-                    SnapsToDevicePixels is explicitly OFF on the curved parts: pixel snapping
-                    applies to layout edges, and forcing it onto a circle produces visible
-                    stair-stepping instead of a clean anti-aliased edge.
-                -->
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="FocusRing"
-                            Background="Transparent"
-                            BorderBrush="Transparent"
-                            BorderThickness="2"
-                            CornerRadius="14"
-                            Padding="2"
-                            UseLayoutRounding="True">
+                    <Grid>
+                        <Border x:Name="FocusRing"
+                                CornerRadius="16" Margin="-3"
+                                BorderThickness="2"
+                                BorderBrush="{DynamicResource BorderFocusBrush}"
+                                Opacity="0"/>
+
+                        <!-- Even dimensions (44x24 track, 18px thumb, 3px inset) so every edge
+                             lands on a whole pixel at 100/125/150/200% scaling. -->
                         <Grid Width="44" Height="24" SnapsToDevicePixels="False">
-                            <Border x:Name="Track"
+                            <Border x:Name="TrackOff"
                                     Background="{DynamicResource DisabledBgBrush}"
                                     BorderBrush="{DynamicResource BorderStrongBrush}"
                                     BorderThickness="1"
                                     CornerRadius="12"
                                     SnapsToDevicePixels="False"/>
+
+                            <!-- Separate "on" layer, cross-faded rather than recoloured. -->
+                            <Border x:Name="TrackOn"
+                                    Background="{DynamicResource AccentBrush}"
+                                    CornerRadius="12"
+                                    Opacity="0"
+                                    SnapsToDevicePixels="False"/>
+
                             <Ellipse x:Name="Thumb"
                                      Width="18" Height="18"
                                      Fill="{DynamicResource TextSecondaryBrush}"
                                      HorizontalAlignment="Left"
                                      VerticalAlignment="Center"
                                      Margin="3,0,0,0"
-                                     SnapsToDevicePixels="False"/>
+                                     SnapsToDevicePixels="False">
+                                <Ellipse.RenderTransform>
+                                    <TranslateTransform x:Name="ThumbSlide" X="0"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
                         </Grid>
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
-                            <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0"/>
                             <!-- Thumb takes the "on accent" foreground so it stays high-contrast
                                  in both themes: dark on the light-blue dark-theme track, white
                                  on light theme's deeper blue. -->
                             <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource TextOnAccentBrush}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbSlide"
+                                                         Storyboard.TargetProperty="X"
+                                                         To="20" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="TrackOn"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbSlide"
+                                                         Storyboard.TargetProperty="X"
+                                                         To="0" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="TrackOn"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
+                            <Setter TargetName="TrackOff" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}"/>
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource DisabledBgBrush}"/>
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource DisabledBorderBrush}"/>
+                            <Setter TargetName="TrackOff" Property="Opacity" Value="0.45"/>
+                            <Setter TargetName="TrackOn" Property="Opacity" Value="0"/>
                             <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource TextDisabledBrush}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -193,15 +315,20 @@
     <!-- ===================== RadioButton ===================== -->
     <Style x:Key="RadioButtonStyle" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="0,0,18,0"/>
+        <Setter Property="Margin" Value="0,0,20,0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Grid Width="17" Height="17" VerticalAlignment="Center">
+                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                            <Border x:Name="FocusRing"
+                                    CornerRadius="12" Margin="-3"
+                                    BorderThickness="2"
+                                    BorderBrush="{DynamicResource BorderFocusBrush}"
+                                    Opacity="0"/>
                             <Ellipse x:Name="Ring"
                                      Fill="{DynamicResource SurfaceInsetBrush}"
                                      Stroke="{DynamicResource BorderStrongBrush}"
@@ -209,29 +336,73 @@
                             <Ellipse x:Name="Dot"
                                      Width="8" Height="8"
                                      Fill="{DynamicResource AccentBrush}"
-                                     Visibility="Collapsed"/>
+                                     Opacity="0"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="DotScale" ScaleX="0.4" ScaleY="0.4"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
                         </Grid>
-                        <ContentPresenter Margin="9,0,0,0"
+                        <ContentPresenter Margin="10,0,0,0"
                                           VerticalAlignment="Center"
                                           RecognizesAccessKey="True"/>
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Dot"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                        <DoubleAnimation Storyboard.TargetName="DotScale"
+                                                         Storyboard.TargetProperty="ScaleX"
+                                                         To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="DotScale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Dot"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="DotScale"
+                                                         Storyboard.TargetProperty="ScaleX"
+                                                         To="0.4" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="DotScale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         To="0.4" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentHoverBrush}"/>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="0.7"/>
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource BorderFocusBrush}"/>
-                            <Setter TargetName="Ring" Property="StrokeThickness" Value="2"/>
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource DisabledBgBrush}"/>
-                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource DisabledBorderBrush}"/>
+                            <Setter TargetName="Ring" Property="Opacity" Value="0.45"/>
                             <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource TextDisabledBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -239,43 +410,106 @@
         </Setter>
     </Style>
 
-    <!-- Radio rendered as a segmented button, used for sort order and theme choice. -->
+    <!-- ===================== Segmented radio =====================
+         Used for sort order and the theme picker.
+
+         SELECTION and HOVER live on separate layers. In V2.0 both wrote
+         Surface.Background and the later trigger won, so hovering the selected segment
+         visibly un-selected it. -->
     <Style x:Key="SegmentedRadioStyle" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Padding" Value="12,6,12,6"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonHeightCompact}"/>
+        <Setter Property="Padding" Value="12,0,12,0"/>
         <Setter Property="Margin" Value="0,0,6,0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Surface"
-                            Background="Transparent"
-                            BorderBrush="{DynamicResource BorderStrongBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{DynamicResource RadiusSm}"
-                            Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="FocusRing"
+                                CornerRadius="6" Margin="-3"
+                                BorderThickness="2"
+                                BorderBrush="{DynamicResource BorderFocusBrush}"
+                                Opacity="0"/>
+
+                        <Border x:Name="Surface"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource BorderStrongBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource RadiusSm}"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <!-- Selection layer -->
+                                <Border x:Name="SelectedLayer"
+                                        Background="{DynamicResource AccentSubtleBrush}"
+                                        CornerRadius="{DynamicResource RadiusSm}"
+                                        Opacity="0"/>
+                                <!-- Hover layer, independent of selection -->
+                                <Border x:Name="HoverLayer"
+                                        Background="{DynamicResource ButtonHoverOverlayBrush}"
+                                        CornerRadius="{DynamicResource RadiusSm}"
+                                        Opacity="0"/>
+
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.18"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="SelectedLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="SelectedLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SurfaceOverlayBrush}"/>
-                        </Trigger>
+
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}"/>
-                            <Setter TargetName="Surface" Property="BorderThickness" Value="2"/>
+                            <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource DisabledBorderBrush}"/>
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.45"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

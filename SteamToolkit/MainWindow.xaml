@@ -70,12 +70,12 @@
                         <Border Width="18" Height="18"
                                 Background="{DynamicResource AccentBrush}"
                                 CornerRadius="{DynamicResource RadiusSm}">
-                            <TextBlock Text="S" FontSize="11" FontWeight="Bold"
+                            <TextBlock Text="S" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold"
                                        Foreground="{DynamicResource TextOnAccentBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <TextBlock Text="Car's Steam Toolkit" Margin="9,0,0,0"
-                                   FontSize="12" FontWeight="SemiBold"
+                                   FontSize="{DynamicResource FontSizeSecondary}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
@@ -128,14 +128,14 @@
                             <Border Style="{StaticResource DividerStyle}"/>
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                <Ellipse Width="{StaticResource StatusDotSize}" Height="{StaticResource StatusDotSize}" VerticalAlignment="Center"
                                          Fill="{Binding IsSteamRunning, Converter={StaticResource StatusBrush}}"/>
                                 <TextBlock Text="{Binding SteamStatusText}" Style="{StaticResource CaptionTextStyle}"
                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                <Ellipse Width="{StaticResource StatusDotSize}" Height="{StaticResource StatusDotSize}" VerticalAlignment="Center"
                                          Fill="{Binding IsServicesOnline, Converter={StaticResource StatusBrush}}"/>
                                 <TextBlock Text="{Binding ServicesStatusText}" Style="{StaticResource CaptionTextStyle}"
                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -177,9 +177,9 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding LogToggleGlyph}"
                                                    FontFamily="{DynamicResource IconFont}"
-                                                   FontSize="10" VerticalAlignment="Center"/>
+                                                   FontSize="{DynamicResource IconSizeSm}" VerticalAlignment="Center"/>
                                         <TextBlock Text="ACTIVITY LOG" Margin="8,0,0,0"
-                                                   FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                   FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
 
@@ -214,7 +214,7 @@
                                         <DataTemplate>
                                             <TextBlock Text="{Binding DisplayText}"
                                                        FontFamily="{DynamicResource MonoFont}"
-                                                       FontSize="11.5" Margin="0,1,0,1" TextWrapping="Wrap"
+                                                       Margin="0,1,0,1" TextWrapping="Wrap"
                                                        Foreground="{Binding Level, Converter={StaticResource LogBrush}}"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

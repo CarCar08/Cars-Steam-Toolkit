@@ -11,8 +11,10 @@
         UseLayoutRounding="True"
         SourceInitialized="Window_SourceInitialized">
 
+    <!-- ResizeBorderThickness must be non-zero or the window cannot actually be resized by any
+         edge, despite ResizeMode="CanResize". V2.0 declared one and not the other. -->
     <WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="0"
+        <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6"
                             CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
@@ -28,12 +30,18 @@
             <Border Grid.Row="0" Background="{DynamicResource TitleBarBrush}">
                 <Grid>
                     <TextBlock Text="Car's Steam Toolkit Setup" Margin="14,0,0,0"
-                               FontSize="12" FontWeight="SemiBold"
+                               FontSize="{DynamicResource FontSizeSecondary}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                VerticalAlignment="Center"/>
-                    <Button HorizontalAlignment="Right" Style="{StaticResource CaptionCloseButtonStyle}"
-                            Content="{DynamicResource IconWindowClose}" Click="Close_Click"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource CaptionButtonStyle}"
+                                Content="{DynamicResource IconWindowMinimize}" Click="Minimize_Click"
+                                ToolTip="Minimise"/>
+                        <Button Style="{StaticResource CaptionCloseButtonStyle}"
+                                Content="{DynamicResource IconWindowClose}" Click="Close_Click"
+                                ToolTip="Close"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -50,7 +58,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
                         <Border Width="44" Height="44" Background="{DynamicResource AccentBrush}"
                                 CornerRadius="{DynamicResource RadiusLg}">
-                            <TextBlock Text="S" FontSize="24" FontWeight="Bold"
+                            <TextBlock Text="S" FontSize="{DynamicResource FontSizeStat}" FontWeight="Bold"
                                        Foreground="{DynamicResource TextOnAccentBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
@@ -112,7 +120,7 @@
                 <!-- ===== FINISH ===== -->
                 <StackPanel x:Name="FinishPanel" Visibility="Collapsed" VerticalAlignment="Center">
                     <TextBlock x:Name="FinishGlyph" Text="{DynamicResource IconSuccess}"
-                               FontFamily="{DynamicResource IconFont}" FontSize="40"
+                               FontFamily="{DynamicResource IconFont}" FontSize="{DynamicResource IconSizeHero}"
                                Foreground="{DynamicResource SuccessBrush}" Margin="0,0,0,14"/>
                     <TextBlock x:Name="FinishTitle" Style="{StaticResource DisplayTextStyle}" Margin="0,0,0,10"/>
                     <TextBlock x:Name="FinishMessage" Style="{StaticResource BodyTextStyle}"/>
@@ -125,10 +133,13 @@
                     BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                     Padding="28,14,28,14">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <!-- IsCancel/IsDefault so Esc and Enter behave as in any other installer. -->
                     <Button x:Name="CancelButton" Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
-                            Click="Close_Click" Margin="0,0,10,0" MinWidth="100"/>
+                            Click="Close_Click" Margin="{StaticResource ButtonGap}" MinWidth="100"
+                            IsCancel="True"/>
                     <Button x:Name="PrimaryButton" Content="Install" Style="{StaticResource GoButtonStyle}"
-                            Click="Primary_Click" MinWidth="130"/>
+                            Click="Primary_Click" MinWidth="130"
+                            IsDefault="True"/>
                 </StackPanel>
             </Border>
         </Grid>

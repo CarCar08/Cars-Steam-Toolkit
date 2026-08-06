@@ -204,6 +204,8 @@ public partial class SetupWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
         var handle = new WindowInteropHelper(this).Handle;
@@ -214,7 +216,16 @@ public partial class SetupWindow : Window
         {
             _ = DwmSetWindowAttribute(handle, 19, ref useDark, sizeof(int));
         }
+
+        // Windows 11 rounded corners. WindowChrome.CornerRadius does NOT produce these - it only
+        // clips the client area, which looks wrong under custom chrome. Rounding is a DWM
+        // attribute. Silently ignored on Windows 10, which is the desired fallback.
+        var round = DWMWCP_ROUND;
+        _ = DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
     }
+
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

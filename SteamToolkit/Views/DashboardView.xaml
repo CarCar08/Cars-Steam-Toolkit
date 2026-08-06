@@ -8,10 +8,10 @@
         <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel>
 
-            <Grid Margin="0,0,0,18">
+            <Grid Margin="{StaticResource PageHeaderMargin}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -72,7 +72,7 @@
             </WrapPanel>
 
             <!-- ===================== QUICK ACTIONS ===================== -->
-            <TextBlock Text="QUICK ACTIONS" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,12,0,10"/>
+            <TextBlock Text="QUICK ACTIONS" Style="{StaticResource SectionHeaderTextStyle}"/>
             <WrapPanel Margin="0,0,0,10">
                 <Button Content="Restart Steam" Style="{StaticResource GoButtonStyle}" Command="{Binding QuickRestartCommand}" Margin="0,0,8,8" MinWidth="150"/>
                 <Button Content="Start Steam" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding StartCommand}" Margin="0,0,8,8" MinWidth="130"/>
@@ -81,14 +81,14 @@
             </WrapPanel>
 
             <!-- ===================== DRIVES ===================== -->
-            <TextBlock Text="DRIVES" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,12,0,10"/>
+            <TextBlock Text="DRIVES" Style="{StaticResource SectionHeaderTextStyle}"/>
             <ItemsControl ItemsSource="{Binding Drives}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CardStyle}" Width="270">
+                        <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                             <StackPanel>
                                 <TextBlock Text="{Binding DriveLabel}" Style="{StaticResource TitleTextStyle}"/>
 
@@ -157,7 +157,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <StackPanel Grid.Column="0" Margin="{StaticResource ButtonGap}">
                     <TextBlock Text="RECENTLY PLAYED" Style="{StaticResource SectionHeaderTextStyle}"/>
                     <Border Style="{StaticResource CardStyle}" Margin="0">
                         <ItemsControl ItemsSource="{Binding RecentlyPlayed}">

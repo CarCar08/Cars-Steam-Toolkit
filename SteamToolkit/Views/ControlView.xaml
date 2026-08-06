@@ -7,11 +7,11 @@
         <sconv:StringToVisibilityConverter x:Key="StringToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel>
 
             <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="0,4,0,18"/>
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="{StaticResource PageHeaderMargin}"/>
 
             <!-- Shown only when custom launch options are set, so the user knows they are in effect. -->
             <Border Style="{StaticResource InfoBannerStyle}"
@@ -33,12 +33,12 @@
                                    Text="Closes Steam cleanly and starts it again. Fixes most store, library and friends-list problems."/>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Style="{StaticResource GoButtonStyle}"
+                    <Button Grid.Column="1" Style="{StaticResource HeroButtonStyle}"
                             Command="{Binding QuickRestartCommand}"
                             VerticalAlignment="Center" MinWidth="150">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{DynamicResource IconRestart}" FontFamily="{DynamicResource IconFont}"
-                                       FontSize="13" VerticalAlignment="Center"/>
+                                       FontSize="{DynamicResource IconSizeSm}" VerticalAlignment="Center"/>
                             <TextBlock Text="Restart Steam" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -46,69 +46,69 @@
             </Border>
 
             <!-- ===================== POWER ===================== -->
-            <TextBlock Text="STEAM PROCESS" Style="{StaticResource SectionHeaderTextStyle}"/>
+            <TextBlock Text="STEAM PROCESS" Style="{StaticResource SectionHeaderFirstTextStyle}"/>
             <WrapPanel Margin="0,0,0,12">
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Start Steam" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Text="Launches Steam if it is not already running." Style="{StaticResource DescriptionTextStyle}"/>
                         <Button Content="Start" Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding StartCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding StartCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Stop Steam" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
                                    Text="Asks Steam to close cleanly, ending it only if it will not respond."/>
                         <Button Content="Stop" Style="{StaticResource DangerButtonStyle}"
-                                Command="{Binding StopCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding StopCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Restart Web Helper" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
                                    Text="Restarts only the browser component. Fixes a blank store or library without closing Steam."/>
                         <Button Content="Restart Web Helper" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RestartWebHelperCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding RestartWebHelperCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Big Picture Mode" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Text="Restarts Steam in its controller-friendly interface." Style="{StaticResource DescriptionTextStyle}"/>
                         <Button Content="Restart in Big Picture" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RestartBigPictureCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding RestartBigPictureCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Offline Mode" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Text="Restarts Steam without connecting to its servers." Style="{StaticResource DescriptionTextStyle}"/>
                         <Button Content="Restart Offline" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RestartOfflineCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding RestartOfflineCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Width="280">
+                <Border Style="{StaticResource GridCardStyle}" Width="{StaticResource CardWidthStandard}">
                     <StackPanel>
                         <TextBlock Text="Run as Administrator" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
                                    Text="Restarts Steam with elevated rights. Windows will ask for permission."/>
                         <Button Content="Restart as Admin" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding RestartAsAdminCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                Command="{Binding RestartAsAdminCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
                 </Border>
             </WrapPanel>
 
             <!-- ===================== LINKS ===================== -->
-            <TextBlock Text="OPEN IN STEAM" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,10,0,10"/>
+            <TextBlock Text="OPEN IN STEAM" Style="{StaticResource SectionHeaderTextStyle}"/>
             <WrapPanel Margin="0,0,0,12">
                 <Button Content="Store" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenStoreCommand}" Margin="0,0,8,8" MinWidth="120"/>
                 <Button Content="Library" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenLibraryCommand}" Margin="0,0,8,8" MinWidth="120"/>
@@ -117,7 +117,7 @@
             </WrapPanel>
 
             <!-- ===================== FOLDERS ===================== -->
-            <TextBlock Text="OPEN FOLDER" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,10,0,10"/>
+            <TextBlock Text="OPEN FOLDER" Style="{StaticResource SectionHeaderTextStyle}"/>
             <WrapPanel>
                 <Button Content="Steam folder" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenSteamFolderCommand}" Margin="0,0,8,8" MinWidth="130"/>
                 <Button Content="Games folder" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenCommonFolderCommand}" Margin="0,0,8,8" MinWidth="130"/>

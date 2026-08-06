@@ -8,10 +8,10 @@
         <sconv:CountToVisibilityConverter x:Key="CountToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel>
 
-            <Grid Margin="0,0,0,16">
+            <Grid Margin="{StaticResource PageHeaderMargin}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -25,7 +25,7 @@
             </Grid>
 
             <!-- ===================== CACHES ===================== -->
-            <TextBlock Text="STEAM CACHES" Style="{StaticResource SectionHeaderTextStyle}"/>
+            <TextBlock Text="STEAM CACHES" Style="{StaticResource SectionHeaderFirstTextStyle}"/>
 
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                 <StackPanel>
@@ -44,12 +44,10 @@
 
                                     <StackPanel Grid.Column="1" Margin="10,0,10,0">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold"/>
-                                            <Border Style="{StaticResource ChipStyle}" Margin="8,0,0,0"
-                                                    Background="{DynamicResource WarningSubtleBrush}"
-                                                    BorderBrush="{DynamicResource WarningBrush}"
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource ChipWarningStyle}" Margin="8,0,0,0"
                                                     Visibility="{Binding IsCaution, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="CAUTION" FontSize="9" FontWeight="Bold"
+                                                <TextBlock Text="CAUTION" Style="{StaticResource ChipTextStyle}"
                                                            Foreground="{DynamicResource WarningBrush}"/>
                                             </Border>
                                         </StackPanel>
@@ -131,8 +129,8 @@
                                               IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"/>
 
                                     <StackPanel Grid.Column="1" Margin="10,0,10,0">
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding Path}" Style="{StaticResource MonoTextStyle}" FontSize="11"
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Path}" Style="{StaticResource MonoTextStyle}"
                                                    TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
 
@@ -149,7 +147,7 @@
                     </ScrollViewer>
 
                     <Button Content="Move selected to Recycle Bin" Style="{StaticResource DangerButtonStyle}"
-                            Command="{Binding RemoveOrphansCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                            Command="{Binding RemoveOrphansCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"
                             Visibility="{Binding Orphans.Count, Converter={StaticResource CountToVis}}"/>
                 </StackPanel>
             </Border>

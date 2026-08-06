@@ -7,14 +7,14 @@
         <sconv:StringToVisibilityConverter x:Key="StringToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel MaxWidth="820" HorizontalAlignment="Left">
 
             <TextBlock Text="{Binding Title}" Style="{StaticResource DisplayTextStyle}"/>
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="0,4,0,18"/>
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource DescriptionTextStyle}" Margin="{StaticResource PageHeaderMargin}"/>
 
             <!-- ===================== APPEARANCE ===================== -->
-            <TextBlock Text="APPEARANCE" Style="{StaticResource SectionHeaderTextStyle}"/>
+            <TextBlock Text="APPEARANCE" Style="{StaticResource SectionHeaderFirstTextStyle}"/>
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Theme" Style="{StaticResource TitleTextStyle}"/>
@@ -125,7 +125,7 @@
                         <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding GlobalHotkeyEnabled, Mode=TwoWay}"/>
                     </Grid>
 
-                    <TextBox Style="{StaticResource TextBoxStyle}" Width="200" HorizontalAlignment="Left" Margin="0,12,0,0"
+                    <TextBox Style="{StaticResource TextBoxStyle}" Width="200" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"
                              Text="{Binding GlobalHotkeyGesture, UpdateSourceTrigger=LostFocus}"
                              IsEnabled="{Binding GlobalHotkeyEnabled}"/>
 
@@ -191,10 +191,10 @@
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RunMode}" Style="{StaticResource CaptionTextStyle}"/>
 
                         <TextBlock Grid.Row="2" Grid.Column="0" Text="Located in" Style="{StaticResource CaptionTextStyle}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding InstallPath}" Style="{StaticResource MonoTextStyle}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding InstallPath}" Style="{StaticResource MonoTextStyle}" TextTrimming="CharacterEllipsis"/>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" Text="Settings file" Style="{StaticResource CaptionTextStyle}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SettingsPath}" Style="{StaticResource MonoTextStyle}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SettingsPath}" Style="{StaticResource MonoTextStyle}" TextTrimming="CharacterEllipsis"/>
                     </Grid>
 
                     <Button Content="Open settings folder" Style="{StaticResource LinkButtonStyle}"
@@ -218,7 +218,7 @@
                     <ItemsControl ItemsSource="{Binding DetectedPaths}" Margin="0,12,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding}" Style="{StaticResource MonoTextStyle}" FontSize="11" Margin="0,2,0,2"/>
+                                <TextBlock Text="{Binding}" Style="{StaticResource MonoTextStyle}" Margin="0,2,0,2"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

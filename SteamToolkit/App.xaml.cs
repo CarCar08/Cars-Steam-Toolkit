@@ -49,24 +49,34 @@ public partial class App : Application
         // because setup's whole job may be to close a running copy and replace it.
         if (TryRunSetupMode(e.Args ?? Array.Empty<string>())) return;
 
-        // Only one instance may run. Without this, the run-at-startup shortcut (which launches
-        // with --tray) plus a click on the desktop icon gives two processes, two status timers
-        // and two writers racing on settings.json.
-        _instanceGuard = SingleInstanceGuard.Acquire();
+        var args = e.Args ?? Array.Empty<string>();
 
-        Trace($"instance guard: isFirst={_instanceGuard.IsFirstInstance}");
+        // Resolved before the guard because the single-instance identity is derived from the
+        // data directory.
+        var paths = AppPaths.Resolve(args);
+
+        // Only one instance may run per installation. Without this, the run-at-startup shortcut
+        // (which launches with --tray) plus a click on the desktop icon gives two processes, two
+        // status timers and two writers racing on settings.json.
+        //
+        // Scoped by data directory so an installed copy and a portable copy do not block each
+        // other: they keep completely separate settings, and a portable build silently refusing
+        // to start because an installed one happened to be sitting in the tray looks exactly
+        // like a crash.
+        _instanceGuard = SingleInstanceGuard.Acquire(paths.DataDirectory);
+
+        Trace($"instance guard: isFirst={_instanceGuard.IsFirstInstance} data='{paths.DataDirectory}'");
 
         if (!_instanceGuard.IsFirstInstance)
         {
             // Ask the running copy to show itself, then exit quietly.
-            SingleInstanceGuard.SignalExistingInstance(TimeSpan.FromSeconds(2));
+            SingleInstanceGuard.SignalExistingInstance(paths.DataDirectory, TimeSpan.FromSeconds(2));
             _instanceGuard.Dispose();
-            Trace("exiting: another instance is already running");
+            Trace("exiting: another instance of this installation is already running");
             Shutdown();
             return;
         }
 
-        var args = e.Args ?? Array.Empty<string>();
         _services = new AppServices(args, Dispatcher);
 
         // Load settings and apply the theme BEFORE the window is created, so a light-theme user

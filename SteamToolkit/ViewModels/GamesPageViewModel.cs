@@ -4,8 +4,8 @@ using System.Text;
 using System.Windows.Data;
 using Microsoft.Win32;
 using SteamToolkit.Models;
+using SteamToolkit.Services;
 using SteamToolkit.Shared.Collections;
-using SteamToolkit.Shared.Diagnostics;
 using SteamToolkit.Shared.Helpers;
 using SteamToolkit.Steam;
 
@@ -18,23 +18,48 @@ public enum GameSortMode
     LastPlayed
 }
 
+/// <summary>One entry in a filter dropdown. <c>Value</c> of null means "no restriction".</summary>
+public sealed record FilterOption<T>(T? Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>The installed-games browser.</summary>
 public sealed class GamesPageViewModel : PageViewModelBase
 {
     private ICollectionView? _view;
-    private string _searchText = string.Empty;
-    private GameSortMode _sortMode = GameSortMode.Size;
+    private GameFilterCriteria _filter = GameFilterCriteria.None;
+
     private int _totalGames;
-    private string _totalSize = "-";
+    private long _totalSizeBytes;
+    private int _filteredCount;
+    private string _filteredSize = "-";
     private string _problemSummary = string.Empty;
     private InstalledGame? _selectedGame;
     private string _launchOptionsText = string.Empty;
     private bool _isEditingLaunchOptions;
 
+    private FilterOption<string>? _selectedLibrary;
+    private FilterOption<string>? _selectedDrive;
+    private FilterOption<GameStatusFilter> _selectedStatus;
+    private FilterOption<GamePlayedFilter> _selectedPlayed;
+    private FilterOption<GameSizeFilter> _selectedSize;
+
+    private GameSortMode _sortMode = GameSortMode.Size;
+
     public GamesPageViewModel(AppServices services) : base(services)
     {
+        StatusOptions = BuildOptions<GameStatusFilter>(GameFilterCriteria.LabelFor);
+        PlayedOptions = BuildOptions<GamePlayedFilter>(GameFilterCriteria.LabelFor);
+        SizeOptions = BuildOptions<GameSizeFilter>(GameFilterCriteria.LabelFor);
+
+        _selectedStatus = StatusOptions[0];
+        _selectedPlayed = PlayedOptions[0];
+        _selectedSize = SizeOptions[0];
+
         RefreshCommand = new AsyncRelayCommand(() => LoadAsync(force: true));
         ExportCsvCommand = new RelayCommand(_ => ExportCsv());
+        ClearFiltersCommand = new RelayCommand(_ => ClearFilters());
 
         LaunchCommand = new RelayCommand(p => WithGame(p, g => Log.Result(Services.Uri.RunGame(g.AppId, g.Name))));
         OpenFolderCommand = new RelayCommand(p => WithGame(p, g => Log.Result(Services.Uri.OpenFolder(g.FullInstallPath, $"the folder for '{g.Name}'"))));
@@ -61,22 +86,112 @@ public sealed class GamesPageViewModel : PageViewModelBase
         private set => SetProperty(ref _view, value);
     }
 
+    // ===================== Filter option sources =====================
+
+    public BulkObservableCollection<FilterOption<string>> LibraryOptions { get; } = new();
+    public BulkObservableCollection<FilterOption<string>> DriveOptions { get; } = new();
+    public IReadOnlyList<FilterOption<GameStatusFilter>> StatusOptions { get; }
+    public IReadOnlyList<FilterOption<GamePlayedFilter>> PlayedOptions { get; }
+    public IReadOnlyList<FilterOption<GameSizeFilter>> SizeOptions { get; }
+
+    public string SearchText
+    {
+        get => _filter.SearchText ?? string.Empty;
+        set => UpdateFilter(_filter with { SearchText = value });
+    }
+
+    public FilterOption<string>? SelectedLibrary
+    {
+        get => _selectedLibrary;
+        set
+        {
+            if (!SetProperty(ref _selectedLibrary, value)) return;
+            UpdateFilter(_filter with { LibraryPath = value?.Value });
+        }
+    }
+
+    public FilterOption<string>? SelectedDrive
+    {
+        get => _selectedDrive;
+        set
+        {
+            if (!SetProperty(ref _selectedDrive, value)) return;
+            UpdateFilter(_filter with { DriveLabel = value?.Value });
+        }
+    }
+
+    public FilterOption<GameStatusFilter> SelectedStatus
+    {
+        get => _selectedStatus;
+        set
+        {
+            if (!SetProperty(ref _selectedStatus, value)) return;
+            UpdateFilter(_filter with { Status = value?.Value ?? GameStatusFilter.All });
+        }
+    }
+
+    public FilterOption<GamePlayedFilter> SelectedPlayed
+    {
+        get => _selectedPlayed;
+        set
+        {
+            if (!SetProperty(ref _selectedPlayed, value)) return;
+            UpdateFilter(_filter with { Played = value?.Value ?? GamePlayedFilter.All });
+        }
+    }
+
+    public FilterOption<GameSizeFilter> SelectedSize
+    {
+        get => _selectedSize;
+        set
+        {
+            if (!SetProperty(ref _selectedSize, value)) return;
+            UpdateFilter(_filter with { Size = value?.Value ?? GameSizeFilter.All });
+        }
+    }
+
+    // ===================== Counts =====================
+
     public int TotalGames
     {
         get => _totalGames;
         private set => SetProperty(ref _totalGames, value);
     }
 
-    public string TotalSize
-    {
-        get => _totalSize;
-        private set => SetProperty(ref _totalSize, value);
-    }
+    public string TotalSize => DiskReclamationService.FormatBytes(_totalSizeBytes);
 
     /// <summary>
-    /// Surfaces manifests that could not be read. V1 dropped these games silently, so the count
-    /// shown was quietly wrong with nothing to indicate it.
+    /// How many games survive the filter. Without this the stat tiles would silently
+    /// contradict the grid the moment any filter was applied.
     /// </summary>
+    public int FilteredCount
+    {
+        get => _filteredCount;
+        private set
+        {
+            if (SetProperty(ref _filteredCount, value)) OnPropertyChanged(nameof(CountSummary));
+        }
+    }
+
+    public string FilteredSize
+    {
+        get => _filteredSize;
+        private set => SetProperty(ref _filteredSize, value);
+    }
+
+    public string CountSummary => IsFilterActive
+        ? $"Showing {FilteredCount} of {TotalGames} games"
+        : $"{TotalGames} games";
+
+    public bool IsFilterActive => _filter.IsActive;
+
+    public string ClearFiltersLabel => $"Clear filters ({_filter.ActiveCount})";
+
+    /// <summary>True when a filter is hiding everything - drives the empty state's wording.</summary>
+    public bool HasNoMatches => TotalGames > 0 && FilteredCount == 0;
+
+    public bool HasNoGames => TotalGames == 0 && !IsBusy;
+
     public string ProblemSummary
     {
         get => _problemSummary;
@@ -88,14 +203,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
 
     public bool HasProblems => !string.IsNullOrEmpty(ProblemSummary);
 
-    public string SearchText
-    {
-        get => _searchText;
-        set
-        {
-            if (SetProperty(ref _searchText, value)) GamesView?.Refresh();
-        }
-    }
+    // ===================== Sort =====================
 
     public GameSortMode SortMode
     {
@@ -129,6 +237,8 @@ public sealed class GamesPageViewModel : PageViewModelBase
         set { if (value) SortMode = GameSortMode.LastPlayed; }
     }
 
+    // ===================== Selection =====================
+
     public InstalledGame? SelectedGame
     {
         get => _selectedGame;
@@ -158,6 +268,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
 
     public AsyncRelayCommand RefreshCommand { get; }
     public RelayCommand ExportCsvCommand { get; }
+    public RelayCommand ClearFiltersCommand { get; }
     public RelayCommand LaunchCommand { get; }
     public RelayCommand OpenFolderCommand { get; }
     public RelayCommand VerifyCommand { get; }
@@ -168,6 +279,8 @@ public sealed class GamesPageViewModel : PageViewModelBase
     public RelayCommand CancelLaunchOptionsCommand { get; }
 
     protected override Task OnActivatedAsync() => LoadAsync(force: false);
+
+    // ===================== Loading =====================
 
     private async Task LoadAsync(bool force)
     {
@@ -180,14 +293,16 @@ public sealed class GamesPageViewModel : PageViewModelBase
         {
             var result = await Services.Library.ScanAsync().ConfigureAwait(true);
 
-            // One Reset rather than a change notification per game. V1 cleared and re-added
-            // against a live sorted view, which re-sorted on every single Add.
+            // One Reset rather than a notification per game.
             Games.ReplaceAll(result.Games);
             Libraries.ReplaceAll(result.Libraries);
             Drives.ReplaceAll(result.Drives);
 
             TotalGames = result.TotalGames;
-            TotalSize = DiskReclamationService.FormatBytes(result.TotalSize);
+            _totalSizeBytes = result.TotalSize;
+            OnPropertyChanged(nameof(TotalSize));
+
+            RebuildFilterOptions(result);
 
             if (GamesView is null)
             {
@@ -199,6 +314,8 @@ public sealed class GamesPageViewModel : PageViewModelBase
             {
                 GamesView.Refresh();
             }
+
+            RecalculateFilteredTotals();
 
             ProblemSummary = result.Problems.Count == 0
                 ? string.Empty
@@ -216,14 +333,96 @@ public sealed class GamesPageViewModel : PageViewModelBase
         {
             IsBusy = false;
             BusyMessage = string.Empty;
+            OnPropertyChanged(nameof(HasNoGames));
         }
     }
 
-    private bool FilterGame(object item)
+    /// <summary>
+    /// Rebuilds the library and drive dropdowns after a scan, re-selecting whatever the user had
+    /// chosen if it still exists. Without that, pressing Refresh silently cleared their filter.
+    /// </summary>
+    private void RebuildFilterOptions(LibraryScanResult result)
     {
-        if (string.IsNullOrWhiteSpace(SearchText)) return true;
-        return item is InstalledGame game
-            && game.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase);
+        var previousLibrary = _selectedLibrary?.Value;
+        var previousDrive = _selectedDrive?.Value;
+
+        var libraries = new List<FilterOption<string>> { new(null, "All libraries") };
+        foreach (var library in result.Libraries)
+        {
+            // Labelled by path, not drive: two libraries on one drive would otherwise be
+            // indistinguishable in the list.
+            libraries.Add(new FilterOption<string>(library.Path, $"{library.DriveLabel}  {ShortenPath(library.Path)}"));
+        }
+
+        var drives = new List<FilterOption<string>> { new(null, "All drives") };
+        foreach (var drive in result.Drives)
+        {
+            drives.Add(new FilterOption<string>(drive.DriveLabel, drive.DriveLabel));
+        }
+
+        LibraryOptions.ReplaceAll(libraries);
+        DriveOptions.ReplaceAll(drives);
+
+        _selectedLibrary = libraries.FirstOrDefault(o => PathUtil.AreSame(o.Value, previousLibrary)) ?? libraries[0];
+        _selectedDrive = drives.FirstOrDefault(o => string.Equals(o.Value, previousDrive, StringComparison.OrdinalIgnoreCase)) ?? drives[0];
+
+        OnPropertyChanged(nameof(SelectedLibrary));
+        OnPropertyChanged(nameof(SelectedDrive));
+
+        // The criteria must follow the re-selection, or a filter could survive whose library
+        // no longer exists and which therefore matches nothing.
+        _filter = _filter with { LibraryPath = _selectedLibrary.Value, DriveLabel = _selectedDrive.Value };
+    }
+
+    private static string ShortenPath(string path)
+    {
+        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar);
+        var name = Path.GetFileName(trimmed);
+        return string.IsNullOrEmpty(name) ? trimmed : name;
+    }
+
+    // ===================== Filtering =====================
+
+    private void UpdateFilter(GameFilterCriteria updated)
+    {
+        _filter = updated;
+
+        GamesView?.Refresh();
+        RecalculateFilteredTotals();
+
+        OnPropertyChanged(nameof(SearchText));
+        OnPropertyChanged(nameof(IsFilterActive));
+        OnPropertyChanged(nameof(ClearFiltersLabel));
+    }
+
+    private bool FilterGame(object item) => item is InstalledGame game && _filter.Matches(game);
+
+    private void RecalculateFilteredTotals()
+    {
+        var matching = Games.Where(g => _filter.Matches(g)).ToList();
+
+        FilteredCount = matching.Count;
+        FilteredSize = DiskReclamationService.FormatBytes(matching.Sum(g => g.SizeOnDisk));
+
+        OnPropertyChanged(nameof(HasNoMatches));
+        OnPropertyChanged(nameof(CountSummary));
+    }
+
+    private void ClearFilters()
+    {
+        _selectedLibrary = LibraryOptions.FirstOrDefault();
+        _selectedDrive = DriveOptions.FirstOrDefault();
+        _selectedStatus = StatusOptions[0];
+        _selectedPlayed = PlayedOptions[0];
+        _selectedSize = SizeOptions[0];
+
+        OnPropertyChanged(nameof(SelectedLibrary));
+        OnPropertyChanged(nameof(SelectedDrive));
+        OnPropertyChanged(nameof(SelectedStatus));
+        OnPropertyChanged(nameof(SelectedPlayed));
+        OnPropertyChanged(nameof(SelectedSize));
+
+        UpdateFilter(GameFilterCriteria.None);
     }
 
     private void ApplySort()
@@ -232,19 +431,27 @@ public sealed class GamesPageViewModel : PageViewModelBase
 
         GamesView.SortDescriptions.Clear();
 
+        // Sorting is driven only from here. The DataGrid has CanUserSortColumns="False", because
+        // a header click would otherwise rewrite these descriptions behind the view model's back
+        // and leave the Sort buttons showing a mode that is no longer in effect.
         switch (SortMode)
         {
             case GameSortMode.Name:
                 GamesView.SortDescriptions.Add(new SortDescription(nameof(InstalledGame.Name), ListSortDirection.Ascending));
                 break;
             case GameSortMode.LastPlayed:
-                GamesView.SortDescriptions.Add(new SortDescription(nameof(InstalledGame.LastPlayed), ListSortDirection.Descending));
+                GamesView.SortDescriptions.Add(new SortDescription(nameof(InstalledGame.LastPlayedSortKey), ListSortDirection.Descending));
                 break;
             default:
                 GamesView.SortDescriptions.Add(new SortDescription(nameof(InstalledGame.SizeOnDisk), ListSortDirection.Descending));
                 break;
         }
     }
+
+    private static IReadOnlyList<FilterOption<T>> BuildOptions<T>(Func<T, string> label) where T : struct, Enum =>
+        Enum.GetValues<T>().Select(v => new FilterOption<T>(v, label(v))).ToList();
+
+    // ===================== Row actions =====================
 
     private void WithGame(object? parameter, Action<InstalledGame> action)
     {
@@ -289,7 +496,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
         var accountId = await ResolveAccountIdAsync().ConfigureAwait(true);
         if (accountId == 0) return;
 
-        // localconfig.vdf is large and Steam-owned; always take a safety copy before editing it.
+        // localconfig.vdf is large and Steam-owned; always take a safety copy before editing.
         var backup = await Services.Backups.CreateAsync(
             BackupKind.PreLaunchOptions, BackupScope.ConfigPlusUserConfig, Services.AppInfo.Version).ConfigureAwait(true);
 
@@ -320,11 +527,17 @@ public sealed class GamesPageViewModel : PageViewModelBase
         return match?.AccountId ?? 0;
     }
 
+    // ===================== Export =====================
+
     private void ExportCsv()
     {
-        if (Games.Count == 0)
+        // Exports what the user is actually looking at. V2.0 iterated the unfiltered
+        // collection, so the export silently ignored the search box.
+        var rows = Games.Where(g => _filter.Matches(g)).ToList();
+
+        if (rows.Count == 0)
         {
-            Log.Warning("There are no games to export.");
+            Log.Warning("There are no games to export with the current filters.");
             return;
         }
 
@@ -342,7 +555,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
             var builder = new StringBuilder();
             builder.AppendLine("Name,AppId,SizeBytes,SizeReadable,Library,Drive,LastPlayed,Status");
 
-            foreach (var game in Games)
+            foreach (var game in rows)
             {
                 builder.AppendLine(string.Join(',',
                     Csv(game.Name),
@@ -356,7 +569,10 @@ public sealed class GamesPageViewModel : PageViewModelBase
             }
 
             File.WriteAllText(dialog.FileName, builder.ToString(), Encoding.UTF8);
-            Log.Success($"Exported {Games.Count} game(s) to {Path.GetFileName(dialog.FileName)}.");
+
+            Log.Success(IsFilterActive
+                ? $"Exported {rows.Count} filtered game(s) to {Path.GetFileName(dialog.FileName)}."
+                : $"Exported {rows.Count} game(s) to {Path.GetFileName(dialog.FileName)}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -364,10 +580,7 @@ public sealed class GamesPageViewModel : PageViewModelBase
         }
     }
 
-    /// <summary>
-    /// Quotes a CSV field. V1's version did not escape embedded newlines, so a game name
-    /// containing one produced a malformed row.
-    /// </summary>
+    /// <summary>Quotes a CSV field, escaping embedded newlines that would break the row.</summary>
     private static string Csv(string? value)
     {
         var text = (value ?? string.Empty).Replace("\r", " ", StringComparison.Ordinal)

@@ -19,7 +19,9 @@
 
     <!-- ===================== Navigation ===================== -->
     <sys:String x:Key="IconDashboard">&#xE80F;</sys:String>
-    <sys:String x:Key="IconControl">&#xE768;</sys:String>
+    <!-- Each nav glyph must be distinct: in V2.0 IconControl and IconStart shared E768, so the
+         Steam Control nav entry showed the same mark as the Start Steam action. -->
+    <sys:String x:Key="IconControl">&#xE945;</sys:String>
     <sys:String x:Key="IconGames">&#xE7FC;</sys:String>
     <sys:String x:Key="IconDisk">&#xEDA2;</sys:String>
     <sys:String x:Key="IconMaintenance">&#xE90F;</sys:String>
@@ -27,13 +29,12 @@
     <sys:String x:Key="IconSettings">&#xE713;</sys:String>
 
     <!-- ===================== Steam process actions ===================== -->
-    <sys:String x:Key="IconRestart">&#xE72C;</sys:String>
+    <sys:String x:Key="IconRestart">&#xE777;</sys:String>
     <sys:String x:Key="IconStart">&#xE768;</sys:String>
     <sys:String x:Key="IconStop">&#xE71A;</sys:String>
     <sys:String x:Key="IconPower">&#xE7E8;</sys:String>
     <sys:String x:Key="IconBigPicture">&#xE7F4;</sys:String>
     <sys:String x:Key="IconOffline">&#xEB5E;</sys:String>
-    <sys:String x:Key="IconShield">&#xE72E;</sys:String>
 
     <!-- ===================== Files and folders ===================== -->
     <sys:String x:Key="IconFolder">&#xE8B7;</sys:String>
@@ -58,12 +59,11 @@
     <sys:String x:Key="IconChevronDown">&#xE70D;</sys:String>
     <sys:String x:Key="IconChevronRight">&#xE76C;</sys:String>
     <sys:String x:Key="IconMore">&#xE712;</sys:String>
-    <sys:String x:Key="IconStore">&#xE719;</sys:String>
     <sys:String x:Key="IconFriends">&#xE716;</sys:String>
     <sys:String x:Key="IconScreenshot">&#xE722;</sys:String>
     <sys:String x:Key="IconChart">&#xE9D9;</sys:String>
     <sys:String x:Key="IconClock">&#xE823;</sys:String>
-    <sys:String x:Key="IconBroom">&#xE74D;</sys:String>
+    <sys:String x:Key="IconBroom">&#xEA99;</sys:String>
 
     <!-- ===================== Window chrome ===================== -->
     <sys:String x:Key="IconWindowMinimize">&#xE921;</sys:String>

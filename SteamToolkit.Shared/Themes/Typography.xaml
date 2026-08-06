@@ -2,59 +2,73 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Type scale. Every colour reference is a DynamicResource so a runtime theme swap
-        repaints text; a StaticResource would bake the brush in at load time and stay dark
-        forever. That distinction is the heart of the V1 light-mode bug.
+        Type scale.
 
-        Font: Segoe UI. Steam itself uses Motiva Sans, which is Valve-proprietary and not
-        redistributable, so it is deliberately not attempted here.
+        Every size comes from a FontSize* token in Tokens.xaml - no literals here and none in
+        the views. V2.0 drifted to fourteen distinct sizes including half-points (11.5 / 12.5 /
+        13.5) that never land on a device pixel at 100% scaling, which is a direct cause of
+        soft-looking text. A guard test now fails the build on any literal FontSize.
 
-        Note on the uppercase section headers: WPF has no letter-spacing property, so these
-        get uppercase + weight + colour to read as a Steam-style section rule, without the
-        letter tracking Steam's own CSS applies.
+        Every colour is a DynamicResource so a runtime theme swap repaints text; a StaticResource
+        would bake the brush in at load time. That distinction is the heart of the V1 light-mode
+        bug and is guard-tested.
+
+        Font: Segoe UI. Steam uses Motiva Sans, which is Valve-proprietary and not
+        redistributable, so it is deliberately not attempted.
     -->
 
     <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
 
+    <!-- ===================== HEADINGS ===================== -->
+
     <!-- Page title, e.g. "Games Library" -->
     <Style x:Key="DisplayTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="23"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
-    </Style>
-
-    <!-- Card / group heading -->
-    <Style x:Key="TitleTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- Uppercase rule above a group of cards - the Steam-style section divider -->
+    <!-- Card / group heading -->
+    <Style x:Key="TitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Uppercase rule above a group of cards - the Steam-style section divider.
+         WPF has no letter-spacing property, so this leans on case, weight and colour. -->
     <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
-        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Margin" Value="{DynamicResource SectionHeaderMargin}"/>
     </Style>
+
+    <!-- Same, for the first section on a page where the page header already provides the gap. -->
+    <Style x:Key="SectionHeaderFirstTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SectionHeaderTextStyle}">
+        <Setter Property="Margin" Value="{DynamicResource SectionHeaderFirstMargin}"/>
+    </Style>
+
+    <!-- ===================== BODY ===================== -->
 
     <Style x:Key="BodyTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- One-line explanation under a card title -->
     <Style x:Key="DescriptionTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
@@ -63,43 +77,103 @@
 
     <Style x:Key="CaptionTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
-    <!-- Big number on a stat tile -->
+    <!-- Window title in the custom caption bar. Hand-rolled in two places in V2.0. -->
+    <Style x:Key="WindowTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Text inside a chip. 11px, up from V2.0's off-scale 9px which left the glyphs
+         filling barely a third of the capsule and reading as an ellipse. -->
+    <Style x:Key="ChipTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+    </Style>
+
+    <!-- Centred message for an empty list or grid. -->
+    <Style x:Key="EmptyStateTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="MaxWidth" Value="380"/>
+    </Style>
+
+    <!-- ===================== STATS ===================== -->
+
     <Style x:Key="StatValueTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeStat}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
     <Style x:Key="StatLabelTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
-        <Setter Property="Margin" Value="0,0,0,2"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- Paths and log lines -->
+    <!-- ===================== MONOSPACE ===================== -->
+
+    <!-- Paths and log lines. Trimming is part of the style: V2.0 set NoWrap without it, so a
+         long path was cut mid-glyph with no ellipsis and no way to scroll to the rest. -->
     <Style x:Key="MonoTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- Base style for the icon-font glyph runs used throughout the UI -->
+    <!-- Log entries wrap rather than trim - a truncated error message is useless. -->
+    <Style x:Key="LogEntryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource MonoTextStyle}">
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="TextTrimming" Value="None"/>
+        <Setter Property="Margin" Value="0,1,0,1"/>
+    </Style>
+
+    <!-- ===================== ICON GLYPHS =====================
+         Four sizes off the icon scale. V2.0 declared IconTextStyle and never used it once;
+         all eight glyph TextBlocks re-declared the font inline at seven different sizes. -->
+
     <Style x:Key="IconTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource IconFont}"/>
         <Setter Property="FontSize" Value="{DynamicResource IconSizeMd}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
+    </Style>
+
+    <Style x:Key="IconSmallTextStyle" TargetType="TextBlock" BasedOn="{StaticResource IconTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource IconSizeSm}"/>
+    </Style>
+
+    <Style x:Key="IconLargeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource IconTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource IconSizeLg}"/>
+    </Style>
+
+    <Style x:Key="IconHeroTextStyle" TargetType="TextBlock" BasedOn="{StaticResource IconTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource IconSizeHero}"/>
     </Style>
 
 </ResourceDictionary>

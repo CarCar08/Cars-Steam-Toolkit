@@ -6,10 +6,9 @@
     <UserControl.Resources>
         <sconv:BytesToHumanReadableConverter x:Key="Bytes"/>
         <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
-        <sconv:StringToVisibilityConverter x:Key="StringToVis"/>
     </UserControl.Resources>
 
-    <Grid Margin="24,20,24,16">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -18,8 +17,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- HEADER -->
-        <Grid Grid.Row="0" Margin="0,0,0,14">
+        <!-- ===================== HEADER ===================== -->
+        <Grid Grid.Row="0" Margin="{StaticResource PageHeaderMargin}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
@@ -32,24 +31,30 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="Export CSV" Style="{StaticResource SecondaryButtonStyle}"
-                        Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"/>
+                        Command="{Binding ExportCsvCommand}" Margin="{StaticResource ButtonGap}"
+                        ToolTip="Exports exactly what the current filters show"/>
                 <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}"
                         Command="{Binding RefreshCommand}"/>
             </StackPanel>
         </Grid>
 
-        <!-- STATS -->
-        <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+        <!-- ===================== STATS ===================== -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
             <Border Style="{StaticResource StatTileStyle}">
                 <StackPanel>
                     <TextBlock Text="GAMES" Style="{StaticResource StatLabelTextStyle}"/>
-                    <TextBlock Text="{Binding TotalGames}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBlock Text="{Binding FilteredCount}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBlock Text="{Binding CountSummary}" Style="{StaticResource CaptionTextStyle}"/>
                 </StackPanel>
             </Border>
+
             <Border Style="{StaticResource StatTileStyle}">
                 <StackPanel>
-                    <TextBlock Text="TOTAL SIZE" Style="{StaticResource StatLabelTextStyle}"/>
-                    <TextBlock Text="{Binding TotalSize}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBlock Text="SIZE SHOWN" Style="{StaticResource StatLabelTextStyle}"/>
+                    <TextBlock Text="{Binding FilteredSize}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBlock Style="{StaticResource CaptionTextStyle}">
+                        <Run Text="of"/><Run Text=" "/><Run Text="{Binding TotalSize, Mode=OneWay}"/><Run Text=" total"/>
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -59,7 +64,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource StatTileStyle}" MinWidth="190">
+                        <Border Style="{StaticResource StatTileStyle}">
                             <StackPanel>
                                 <TextBlock Text="{Binding DriveLabel}" Style="{StaticResource StatLabelTextStyle}"/>
                                 <TextBlock Style="{StaticResource TitleTextStyle}" Margin="0,4,0,0"
@@ -80,30 +85,73 @@
             <TextBlock Text="{Binding ProblemSummary}" Style="{StaticResource BodyTextStyle}"/>
         </Border>
 
-        <!-- SEARCH + SORT -->
-        <Grid Grid.Row="3" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+        <!-- ===================== SEARCH, FILTERS, SORT ===================== -->
+        <StackPanel Grid.Row="3" Margin="0,0,0,10">
 
-            <Grid Grid.Column="0">
-                <TextBox Style="{StaticResource SearchBoxStyle}"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"/>
-                <TextBlock Text="{DynamicResource IconSearch}" FontFamily="{DynamicResource IconFont}"
-                           FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
-                           VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <TextBox Style="{StaticResource SearchBoxStyle}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                             ToolTip="Search by game name"/>
+                    <TextBlock Text="{DynamicResource IconSearch}"
+                               Style="{StaticResource IconSmallTextStyle}"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               HorizontalAlignment="Left"
+                               Margin="11,0,0,0" IsHitTestVisible="False"/>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="Sort by" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <RadioButton Content="Size" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortBySize, Mode=TwoWay}"/>
+                    <RadioButton Content="Name" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByName, Mode=TwoWay}"/>
+                    <RadioButton Content="Last played" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByLastPlayed, Mode=TwoWay}"/>
+                </StackPanel>
             </Grid>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <TextBlock Text="Sort by" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <RadioButton Content="Size" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortBySize, Mode=TwoWay}"/>
-                <RadioButton Content="Name" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByName, Mode=TwoWay}"/>
-                <RadioButton Content="Last played" Style="{StaticResource SegmentedRadioStyle}" GroupName="Sort" IsChecked="{Binding IsSortByLastPlayed, Mode=TwoWay}"/>
-            </StackPanel>
-        </Grid>
+            <!-- Filter bar. Each dropdown narrows independently; they compose with AND. -->
+            <WrapPanel>
+                <ComboBox Style="{StaticResource ComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource ComboBoxItemStyle}"
+                          ItemsSource="{Binding LibraryOptions}"
+                          SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}"
+                          MinWidth="190" Margin="0,0,8,8" ToolTip="Filter by Steam library"/>
 
-        <!-- GRID -->
+                <ComboBox Style="{StaticResource ComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource ComboBoxItemStyle}"
+                          ItemsSource="{Binding DriveOptions}"
+                          SelectedItem="{Binding SelectedDrive, Mode=TwoWay}"
+                          MinWidth="130" Margin="0,0,8,8" ToolTip="Filter by drive"/>
+
+                <ComboBox Style="{StaticResource ComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource ComboBoxItemStyle}"
+                          ItemsSource="{Binding StatusOptions}"
+                          SelectedItem="{Binding SelectedStatus, Mode=TwoWay}"
+                          MinWidth="150" Margin="0,0,8,8" ToolTip="Filter by install status"/>
+
+                <ComboBox Style="{StaticResource ComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource ComboBoxItemStyle}"
+                          ItemsSource="{Binding PlayedOptions}"
+                          SelectedItem="{Binding SelectedPlayed, Mode=TwoWay}"
+                          MinWidth="200" Margin="0,0,8,8" ToolTip="Filter by when you last played"/>
+
+                <ComboBox Style="{StaticResource ComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource ComboBoxItemStyle}"
+                          ItemsSource="{Binding SizeOptions}"
+                          SelectedItem="{Binding SelectedSize, Mode=TwoWay}"
+                          MinWidth="140" Margin="0,0,8,8" ToolTip="Filter by size on disk"/>
+
+                <Button Content="{Binding ClearFiltersLabel}" Style="{StaticResource GhostButtonStyle}"
+                        Command="{Binding ClearFiltersCommand}" Margin="0,0,0,8"
+                        Visibility="{Binding IsFilterActive, Converter={StaticResource BoolToVis}}"/>
+            </WrapPanel>
+        </StackPanel>
+
+        <!-- ===================== GRID ===================== -->
         <Border Grid.Row="4" Style="{StaticResource CardStyle}" Padding="0" Margin="0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -115,30 +163,63 @@
                           ItemsSource="{Binding GamesView}"
                           SelectedItem="{Binding SelectedGame, Mode=TwoWay}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Game" Binding="{Binding Name}" Width="*" MinWidth="200"/>
-                        <DataGridTextColumn Header="Size" Width="110"
-                                            Binding="{Binding SizeOnDisk, Converter={StaticResource Bytes}, Mode=OneWay}"/>
-                        <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="120"/>
-                        <DataGridTextColumn Header="Last played" Binding="{Binding LastPlayedDisplay}" Width="130"/>
-                        <DataGridTextColumn Header="Drive" Binding="{Binding DriveLabel}" Width="70"/>
+                        <!-- ElementStyle carries the trimming: DataGridTextColumn has no
+                             TextTrimming property of its own, so long names clipped hard. -->
+                        <DataGridTextColumn Header="Game" Binding="{Binding Name}"
+                                            Width="*" MinWidth="220"
+                                            SortMemberPath="Name"
+                                            ElementStyle="{StaticResource DataGridCellTextStyle}"/>
 
-                        <DataGridTemplateColumn Header="Actions" Width="230">
+                        <DataGridTextColumn Header="Size" Width="110"
+                                            Binding="{Binding SizeOnDisk, Converter={StaticResource Bytes}, Mode=OneWay}"
+                                            SortMemberPath="SizeOnDisk"
+                                            ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+
+                        <!-- A chip sizes to its content, so "Downloading 100%" can never clip
+                             the way the fixed-width text column did. -->
+                        <DataGridTemplateColumn Header="Status" Width="140" SortMemberPath="StatusRank">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ChipStyle}" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding StatusDisplay}" Style="{StaticResource ChipTextStyle}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="Last played" Binding="{Binding LastPlayedDisplay}"
+                                            Width="120"
+                                            SortMemberPath="LastPlayedSortKey"
+                                            ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+
+                        <DataGridTextColumn Header="Drive" Binding="{Binding DriveLabel}"
+                                            Width="72"
+                                            SortMemberPath="DriveLabel"
+                                            ElementStyle="{StaticResource DataGridCellTextStyle}"/>
+
+                        <!-- Icon buttons: four text buttons needed ~216px in a 206px cell, so
+                             "Store" was clipped. Glyphs plus tooltips fit comfortably. -->
+                        <DataGridTemplateColumn Header="Actions" Width="164" CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Style="{StaticResource IconButtonStyle}" Content="Play" Margin="0,0,4,0"
+                                        <Button Style="{StaticResource IconButtonStyle}"
+                                                Content="{DynamicResource IconStart}" Margin="0,0,4,0"
                                                 ToolTip="Launch this game"
                                                 Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource IconButtonStyle}" Content="Folder" Margin="0,0,4,0"
+                                        <Button Style="{StaticResource IconButtonStyle}"
+                                                Content="{DynamicResource IconFolder}" Margin="0,0,4,0"
                                                 ToolTip="Open the install folder"
                                                 Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource IconButtonStyle}" Content="Verify" Margin="0,0,4,0"
+                                        <Button Style="{StaticResource IconButtonStyle}"
+                                                Content="{DynamicResource IconSuccess}" Margin="0,0,4,0"
                                                 ToolTip="Verify this game's files in Steam"
                                                 Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource IconButtonStyle}" Content="Store"
+                                        <Button Style="{StaticResource IconButtonStyle}"
+                                                Content="{DynamicResource IconOpenExternal}"
                                                 ToolTip="Open the store page"
                                                 Command="{Binding DataContext.StorePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
@@ -149,10 +230,28 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <!-- LAUNCH OPTIONS EDITOR -->
+                <!-- ===================== EMPTY STATES ===================== -->
+                <StackPanel Grid.Row="0" Style="{StaticResource EmptyStatePanelStyle}"
+                            Visibility="{Binding HasNoMatches, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{DynamicResource IconSearch}" Style="{StaticResource IconLargeTextStyle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="No games match your filters." Style="{StaticResource EmptyStateTextStyle}"/>
+                    <Button Content="Clear filters" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Style="{StaticResource EmptyStatePanelStyle}"
+                            Visibility="{Binding HasNoGames, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{DynamicResource IconGames}" Style="{StaticResource IconLargeTextStyle}" Margin="0,0,0,10"/>
+                    <TextBlock Style="{StaticResource EmptyStateTextStyle}"
+                               Text="No games found. Steam may not be installed, or its libraries could not be read."/>
+                    <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding RefreshCommand}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+
+                <!-- ===================== LAUNCH OPTIONS ===================== -->
                 <Border Grid.Row="1" Background="{DynamicResource SurfaceInsetBrush}"
                         BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
-                        Padding="14,12,14,12"
+                        Padding="16,12,16,12"
                         Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <Grid>
@@ -175,7 +274,7 @@
                                        Text="Steam must be closed to save this. A backup is taken automatically first."/>
                             <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding LaunchOptionsText, UpdateSourceTrigger=PropertyChanged}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="Save" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveLaunchOptionsCommand}" Margin="0,0,8,0"/>
+                                <Button Content="Save" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveLaunchOptionsCommand}" Margin="{StaticResource ButtonGap}"/>
                                 <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelLaunchOptionsCommand}"/>
                             </StackPanel>
                         </StackPanel>

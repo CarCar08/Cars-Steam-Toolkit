@@ -18,18 +18,39 @@ namespace SteamToolkit.Services;
 /// </summary>
 public sealed class SingleInstanceGuard : IDisposable
 {
-    private const string MutexName = @"Local\CarsSteamToolkit.SingleInstance";
-    private const string PipeName = "CarsSteamToolkit.Activation";
+    private const string MutexPrefix = @"Local\CarsSteamToolkit.SingleInstance.";
+    private const string PipePrefix = "CarsSteamToolkit.Activation.";
     private const string ActivateMessage = "ACTIVATE";
+
+    private readonly string _pipeName;
 
     private readonly Mutex _mutex;
     private CancellationTokenSource? _listenerCancellation;
     private bool _disposed;
 
-    private SingleInstanceGuard(Mutex mutex, bool isFirstInstance)
+    private SingleInstanceGuard(Mutex mutex, bool isFirstInstance, string pipeName)
     {
         _mutex = mutex;
         IsFirstInstance = isFirstInstance;
+        _pipeName = pipeName;
+    }
+
+    /// <summary>
+    /// Builds an identity for this installation from its data directory.
+    /// <para>
+    /// Scoping by data directory rather than using one global name means an installed copy and
+    /// a portable copy - which keep entirely separate settings - do not block each other. A
+    /// single shared name meant launching a portable build while the installed one sat in the
+    /// tray simply exited silently, which looks exactly like a crash.
+    /// </para>
+    /// </summary>
+    private static string IdentityFor(string dataDirectory)
+    {
+        var normalized = Shared.Helpers.PathUtil.Normalize(dataDirectory).ToUpperInvariant();
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized));
+
+        // 8 hex chars is ample to separate installs and keeps the kernel object name short.
+        return Convert.ToHexString(hash, 0, 4);
     }
 
     public bool IsFirstInstance { get; }
@@ -37,18 +58,15 @@ public sealed class SingleInstanceGuard : IDisposable
     /// <summary>Raised on a background thread when another launch asks us to show ourselves.</summary>
     public event Action? ActivationRequested;
 
-    public static SingleInstanceGuard Acquire()
+    public static SingleInstanceGuard Acquire(string dataDirectory)
     {
+        var identity = IdentityFor(dataDirectory);
+
         // A local (per-session) mutex is correct here: two different users signed into the same
         // machine should each get their own instance.
-        var mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
+        var mutex = new Mutex(initiallyOwned: true, MutexPrefix + identity, out var createdNew);
 
-        if (!createdNew)
-        {
-            return new SingleInstanceGuard(mutex, isFirstInstance: false);
-        }
-
-        return new SingleInstanceGuard(mutex, isFirstInstance: true);
+        return new SingleInstanceGuard(mutex, createdNew, PipePrefix + identity);
     }
 
     /// <summary>Starts listening for activation requests. Call only on the first instance.</summary>
@@ -61,11 +79,11 @@ public sealed class SingleInstanceGuard : IDisposable
     }
 
     /// <summary>Asks the running instance to show itself. Returns false if nothing answered.</summary>
-    public static bool SignalExistingInstance(TimeSpan timeout)
+    public static bool SignalExistingInstance(string dataDirectory, TimeSpan timeout)
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
+            using var client = new NamedPipeClientStream(".", PipePrefix + IdentityFor(dataDirectory), PipeDirection.Out);
             client.Connect((int)timeout.TotalMilliseconds);
 
             var payload = Encoding.UTF8.GetBytes(ActivateMessage);
@@ -87,7 +105,7 @@ public sealed class SingleInstanceGuard : IDisposable
             try
             {
                 using var server = new NamedPipeServerStream(
-                    PipeName, PipeDirection.In, maxNumberOfServerInstances: 1,
+                    _pipeName, PipeDirection.In, maxNumberOfServerInstances: 1,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
                 await server.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);

@@ -35,7 +35,18 @@
     <!-- ===================== Borders ===================== -->
     <Color x:Key="BorderSubtleColor">#2A3A4C</Color>
     <Color x:Key="BorderStrongColor">#3D4C5E</Color>
-    <Color x:Key="BorderFocusColor">#66C0F4</Color>
+
+    <!--
+        Focus ring. Deliberately NOT the accent colour: V2.0 set this to the same #66C0F4 as
+        AccentColor, so on an accent-filled primary button the focus ring was drawn in the
+        button's own background and tabbing produced no visible change anywhere in the app.
+
+        Two tones, drawn as an outer ring plus an inner hairline, so the indicator stays visible
+        against a dark rail, a light card and a saturated accent fill alike - the Windows 11
+        pattern. Amber was rejected because it collides with WarningColor.
+    -->
+    <Color x:Key="BorderFocusColor">#FFFFFF</Color>
+    <Color x:Key="BorderFocusInnerColor">#0A1119</Color>
 
     <!-- ===================== Text ===================== -->
     <Color x:Key="TextPrimaryColor">#EAF3FB</Color>
@@ -72,6 +83,15 @@
     <Color x:Key="DangerHoverColor">#EB6A6A</Color>
     <Color x:Key="DangerPressedColor">#C23434</Color>
     <Color x:Key="DangerSubtleColor">#3A1C1C</Color>
+
+    <!-- ===================== Interaction overlays =====================
+         Semi-transparent tints layered over a control's own background. The overlay Border's
+         Opacity is what animates (0 -> 1); the brush is never animated, because palette brushes
+         are frozen and a frozen Freezable throws if animated. Alpha lives in the colour so a
+         single overlay works on top of any skin - accent, danger, or fully transparent. -->
+    <Color x:Key="ButtonHoverOverlayColor">#26FFFFFF</Color>
+    <Color x:Key="ButtonPressOverlayColor">#40000000</Color>
+    <Color x:Key="RowHoverOverlayColor">#1AFFFFFF</Color>
 
     <!-- ===================== Disabled ===================== -->
     <Color x:Key="DisabledBgColor">#2A3440</Color>
@@ -111,6 +131,7 @@
     <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource BorderFocusColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="{StaticResource BorderFocusInnerColor}" po:Freeze="True"/>
 
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" po:Freeze="True"/>
@@ -146,6 +167,10 @@
     <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DangerPressedBrush" Color="{StaticResource DangerPressedColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="ButtonHoverOverlayBrush" Color="{StaticResource ButtonHoverOverlayColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ButtonPressOverlayBrush" Color="{StaticResource ButtonPressOverlayColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RowHoverOverlayBrush" Color="{StaticResource RowHoverOverlayColor}" po:Freeze="True"/>
 
     <SolidColorBrush x:Key="DisabledBgBrush" Color="{StaticResource DisabledBgColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DisabledBorderBrush" Color="{StaticResource DisabledBorderColor}" po:Freeze="True"/>

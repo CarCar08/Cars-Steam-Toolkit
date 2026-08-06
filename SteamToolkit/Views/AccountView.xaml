@@ -7,10 +7,10 @@
         <sconv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20,24,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource PagePadding}">
         <StackPanel>
 
-            <Grid Margin="0,0,0,16">
+            <Grid Margin="{StaticResource PageHeaderMargin}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -45,7 +45,7 @@
                 </Grid>
             </Border>
 
-            <TextBlock Text="SAVED ACCOUNTS" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,8,0,10"/>
+            <TextBlock Text="SAVED ACCOUNTS" Style="{StaticResource SectionHeaderTextStyle}"/>
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
@@ -67,7 +67,7 @@
                                             Background="{DynamicResource AccentSubtleBrush}"
                                             CornerRadius="{DynamicResource RadiusPill}"
                                             VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Initials}" FontWeight="Bold" FontSize="12"
+                                        <TextBlock Text="{Binding Initials}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSecondary}"
                                                    Foreground="{DynamicResource AccentBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
@@ -81,11 +81,9 @@
                                         </TextBlock>
                                     </StackPanel>
 
-                                    <Border Grid.Column="2" Style="{StaticResource ChipStyle}"
-                                            Background="{DynamicResource SuccessSubtleBrush}"
-                                            BorderBrush="{DynamicResource SuccessBrush}"
+                                    <Border Grid.Column="2" Style="{StaticResource ChipSuccessStyle}"
                                             Visibility="{Binding IsMostRecent, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="CURRENT" FontSize="9" FontWeight="Bold"
+                                        <TextBlock Text="CURRENT" Style="{StaticResource ChipTextStyle}"
                                                    Foreground="{DynamicResource SuccessBrush}"/>
                                     </Border>
                                 </Grid>
@@ -105,7 +103,7 @@
                         <TextBlock Text="{Binding SwitchConfirmMessage}" Style="{StaticResource BodyTextStyle}" Margin="0,0,0,10"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Yes, switch" Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding ConfirmSwitchCommand}" Margin="0,0,8,0"/>
+                                    Command="{Binding ConfirmSwitchCommand}" Margin="{StaticResource ButtonGap}"/>
                             <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
                                     Command="{Binding CancelSwitchCommand}"/>
                         </StackPanel>

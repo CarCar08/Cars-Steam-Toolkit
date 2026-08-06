@@ -43,7 +43,7 @@
                                        Grid.Column="1"
                                        Margin="0,0,8,0"
                                        FontFamily="{DynamicResource IconFont}"
-                                       FontSize="9"
+                                       FontSize="{DynamicResource FontSizeCaption}"
                                        Foreground="{DynamicResource AccentBrush}"
                                        VerticalAlignment="Center"
                                        Visibility="Collapsed"/>
@@ -76,6 +76,17 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!--
+        Text inside a DataGrid cell. DataGridTextColumn has no TextTrimming property, and no
+        grid-wide ElementStyle exists, so every text column must set this explicitly or long
+        values clip mid-glyph with no ellipsis.
+    -->
+    <Style x:Key="DataGridCellTextStyle" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
     <!-- ===================== DataGrid cell ===================== -->
@@ -134,6 +145,13 @@
         <Setter Property="CanUserAddRows" Value="False"/>
         <Setter Property="CanUserDeleteRows" Value="False"/>
         <Setter Property="CanUserResizeRows" Value="False"/>
+        <!--
+            Sorting is owned by the view model's Sort buttons. Left at its default (true), a
+            header click rewrote the bound ICollectionView's SortDescriptions behind the view
+            model's back: the Sort buttons then showed a mode that was no longer in effect, and
+            conversely picking a Sort button left the header's arrow pinned to the old column.
+        -->
+        <Setter Property="CanUserSortColumns" Value="False"/>
         <Setter Property="IsReadOnly" Value="True"/>
         <Setter Property="SelectionMode" Value="Single"/>
         <Setter Property="SelectionUnit" Value="FullRow"/>
@@ -217,7 +235,7 @@
                                             SnapsToDevicePixels="True">
                                         <TextBlock Text="{DynamicResource IconChevronDown}"
                                                    FontFamily="{DynamicResource IconFont}"
-                                                   FontSize="10"
+                                                   FontSize="{DynamicResource FontSizeCaption}"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right"
                                                    VerticalAlignment="Center"

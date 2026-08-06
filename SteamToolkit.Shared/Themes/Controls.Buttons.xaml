@@ -2,53 +2,176 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Button styles. Every brush is a DynamicResource and every foreground is a token
-        (TextOnAccentBrush / TextOnGoBrush / TextOnDangerBrush) rather than a literal.
+        ============================================================================
+        BUTTONS
+        ============================================================================
 
-        V1 hardcoded #0E1319 on the primary button, White on the danger button, and #EB6A6A /
-        #C33030 for the danger hover and pressed states. Against a light palette the hover was
-        washed out and the pressed colour was near-identical to the base, so pressing the
-        button produced no visible feedback at all.
+        ONE DIMENSIONAL SYSTEM. Height, padding, font size and weight are set once on
+        ButtonBaseStyle and no skin overrides them. In V2.0 GoButtonStyle overrode both
+        padding (18,9 vs 14,7) and font size (13.5 vs 12.5), rendering 38px tall beside
+        33px neighbours. Because WPF's WrapPanel and StackPanel stretch shorter children
+        to the tallest in the line, the neighbours' padding silently became lopsided AND
+        their labels were a point smaller - which is exactly what "Restart Steam is
+        off-centered" looked like. Skins now differ by COLOUR ONLY.
+
+        ANIMATION MODEL. Palette brushes are frozen (po:Freeze="True") and a frozen
+        Freezable cannot be animated - a ColorAnimation against one throws at runtime.
+        So hover and press are separate overlay Borders whose OPACITY is animated. The
+        brushes themselves are still DynamicResource, so a live theme swap repaints them
+        correctly. A guard test fails the build if any storyboard targets a brush property.
+
+        FOCUS. A two-tone ring drawn OUTSIDE the surface. It never changes BorderThickness,
+        because V2.0 went 1 -> 2 on focus with no padding compensation and jolted the
+        content 1px every time you tabbed.
+        ============================================================================
     -->
 
-    <!-- Shared chrome: one template, four skins. -->
+    <!-- Shared chrome for every skin. Colours arrive via the Surface.* attached values
+         each skin sets, so one template serves all of them. -->
     <ControlTemplate x:Key="ButtonSurfaceTemplate" TargetType="ButtonBase">
-        <Border x:Name="Surface"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{DynamicResource RadiusSm}"
-                SnapsToDevicePixels="True">
-            <ContentPresenter x:Name="Content"
-                              Margin="{TemplateBinding Padding}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              SnapsToDevicePixels="True"/>
-        </Border>
+        <Grid>
+            <!-- Focus ring sits outside the surface so it never affects layout. -->
+            <Border x:Name="FocusRingOuter"
+                    CornerRadius="6"
+                    Margin="-3"
+                    BorderThickness="2"
+                    BorderBrush="{DynamicResource BorderFocusBrush}"
+                    Opacity="0"
+                    SnapsToDevicePixels="False"/>
+            <Border x:Name="FocusRingInner"
+                    CornerRadius="5"
+                    Margin="-1"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource BorderFocusInnerBrush}"
+                    Opacity="0"
+                    SnapsToDevicePixels="False"/>
+
+            <Border x:Name="Surface"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource RadiusSm}"
+                    SnapsToDevicePixels="True">
+                <Grid>
+                    <!-- Overlay layers. Opacity is animated; the brush never is. -->
+                    <Border x:Name="HoverLayer"
+                            CornerRadius="{DynamicResource RadiusSm}"
+                            Background="{DynamicResource ButtonHoverOverlayBrush}"
+                            Opacity="0"/>
+                    <Border x:Name="PressLayer"
+                            CornerRadius="{DynamicResource RadiusSm}"
+                            Background="{DynamicResource ButtonPressOverlayBrush}"
+                            Opacity="0"/>
+
+                    <ContentPresenter x:Name="Content"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      RecognizesAccessKey="True"
+                                      SnapsToDevicePixels="True"/>
+                </Grid>
+            </Border>
+        </Grid>
+
         <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}"/>
-                <Setter TargetName="Surface" Property="BorderThickness" Value="2"/>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="1" Duration="{StaticResource DurationFast}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="0" Duration="{StaticResource DurationNormal}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.ExitActions>
             </Trigger>
+
+            <Trigger Property="IsPressed" Value="True">
+                <Trigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="PressLayer"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="1" Duration="{StaticResource DurationInstant}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="PressLayer"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="0" Duration="{StaticResource DurationFast}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.ExitActions>
+            </Trigger>
+
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Trigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="FocusRingOuter"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="1" Duration="{StaticResource DurationFast}"/>
+                            <DoubleAnimation Storyboard.TargetName="FocusRingInner"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="1" Duration="{StaticResource DurationFast}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="FocusRingOuter"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="0" Duration="{StaticResource DurationFast}"/>
+                            <DoubleAnimation Storyboard.TargetName="FocusRingInner"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="0" Duration="{StaticResource DurationFast}"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.ExitActions>
+            </Trigger>
+
+            <!--
+                Disabled is declared last on purpose: it must win over hover and press.
+                Unlike V2.0 it does NOT paint a background - a transparent skin such as
+                Secondary or Ghost used to GAIN a filled grey box when disabled, making the
+                disabled state more prominent than the enabled one. Fading the whole surface
+                is honest for every skin.
+            -->
             <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource DisabledBgBrush}"/>
-                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource DisabledBorderBrush}"/>
-                <Setter TargetName="Content" Property="TextElement.Foreground" Value="{DynamicResource TextDisabledBrush}"/>
-                <Setter TargetName="Content" Property="Opacity" Value="0.9"/>
+                <Setter TargetName="Surface" Property="Opacity" Value="0.45"/>
+                <Setter TargetName="HoverLayer" Property="Opacity" Value="0"/>
+                <Setter TargetName="PressLayer" Property="Opacity" Value="0"/>
+                <Setter Property="Cursor" Value="Arrow"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
-    <!-- ===================== Base ===================== -->
+    <!-- ===================== Base =====================
+         The single source of truth for button dimensions. No skin below overrides
+         MinHeight, Padding, FontSize or FontWeight; a guard test enforces that. -->
     <Style x:Key="ButtonBaseStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonHeight}"/>
         <Setter Property="Padding" Value="{DynamicResource ButtonPadding}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template" Value="{StaticResource ButtonSurfaceTemplate}"/>
@@ -59,51 +182,37 @@
         <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
-    <!-- ===================== Go (Steam's green call-to-action) =====================
-         Reserved for the single most important action on a page - Quick Restart, Install,
-         Apply. Using it sparingly is what makes it read as Steam rather than as decoration. -->
+    <!-- ===================== Hero (Steam's green call-to-action) =====================
+         Taller and wider, reserved for a page's single most important action AND only where
+         it is alone in its container. Beside other buttons it must not be used, or the row
+         goes ragged again - guard-tested. -->
+    <Style x:Key="HeroButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+        <Setter Property="Background" Value="{DynamicResource GoBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnGoBrush}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonHeightHero}"/>
+        <Setter Property="Padding" Value="{DynamicResource ButtonPaddingHero}"/>
+    </Style>
+
+    <!-- Same green, standard height - for use in a row beside other buttons. -->
     <Style x:Key="GoButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
         <Setter Property="Background" Value="{DynamicResource GoBrush}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnGoBrush}"/>
-        <Setter Property="Padding" Value="18,9,18,9"/>
-        <Setter Property="FontSize" Value="13.5"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource GoHoverBrush}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource GoPressedBrush}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
-    <!-- ===================== Secondary (outline) ===================== -->
+    <!-- ===================== Secondary (outline) =====================
+         SemiBold like every other skin. V2.0 made this Normal, so "Verify" rendered
+         visibly lighter than the "Restore..." button beside it. -->
     <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="FontWeight" Value="Normal"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceOverlayBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -113,28 +222,16 @@
         <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDangerBrush}"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource DangerHoverBrush}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource DangerPressedBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource DangerPressedBrush}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
-    <!-- ===================== Warning ===================== -->
+    <!-- ===================== Warning =====================
+         V2.0 signalled hover by dimming the whole button with Opacity 0.88, which dimmed the
+         label too - unlike every other skin, which changes the surface. Now uses the shared
+         overlay layers like everything else. -->
     <Style x:Key="WarningButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
         <Setter Property="Background" Value="{DynamicResource WarningBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDangerBrush}"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Opacity" Value="0.88"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!-- ===================== Subtle / ghost ===================== -->
@@ -143,47 +240,84 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonHeightCompact}"/>
         <Setter Property="Padding" Value="{DynamicResource ButtonPaddingCompact}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceOverlayBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- Small square button holding a single icon glyph, used for row actions. -->
-    <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+    <!-- Compact square button holding a single icon glyph, used for row actions. -->
+    <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource IconFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource IconSizeSm}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource ButtonHeightCompact}"/>
+        <Setter Property="MinWidth" Value="{DynamicResource ButtonHeightCompact}"/>
         <Setter Property="Padding" Value="{DynamicResource ButtonPaddingCompact}"/>
-        <Setter Property="FontSize" Value="11.5"/>
-        <Setter Property="MinWidth" Value="30"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ===================== Hyperlink-style ===================== -->
     <Style x:Key="LinkButtonStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <TextBlock x:Name="Label"
-                               Text="{TemplateBinding Content}"
-                               Foreground="{TemplateBinding Foreground}"
-                               FontFamily="{TemplateBinding FontFamily}"
-                               FontSize="{TemplateBinding FontSize}"/>
+                    <!--
+                        The focus ring is a SIBLING overlay, not the root. Making it the root
+                        and fading it to Opacity=0 hid the label along with it - the whole link
+                        disappeared from the UI.
+
+                        It exists at all because without one this falls back to WPF's unthemed
+                        Aero dotted rectangle, exactly the system chrome the theme layer exists
+                        to eliminate.
+                    -->
+                    <Grid Background="Transparent">
+                        <Border x:Name="LinkFocusRing"
+                                BorderBrush="{DynamicResource BorderFocusBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Margin="-3,-2,-3,-2"
+                                Opacity="0"/>
+
+                        <TextBlock x:Name="Label"
+                                   Text="{TemplateBinding Content}"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   FontFamily="{TemplateBinding FontFamily}"
+                                   FontSize="{TemplateBinding FontSize}"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Label" Property="TextDecorations" Value="Underline"/>
                             <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource AccentHoverBrush}"/>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource AccentPressedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="LinkFocusRing" Property="Opacity" Value="1"/>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

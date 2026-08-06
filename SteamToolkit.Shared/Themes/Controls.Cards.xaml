@@ -8,8 +8,20 @@
         ControlView.xaml, SettingsView.xaml and MaintenanceView.xaml. They live here once.
     -->
 
-    <!-- Standard raised container. Hover lifts the border to the accent colour - the
-         "glow on hover" that reads as Steam without needing a drop shadow. -->
+    <!--
+        TWO CARD MARGINS, DELIBERATELY SEPARATE.
+
+        V2.0 had a single CardStyle carrying Margin="0,0,12,12" - a value that only makes
+        sense for a WrapPanel grid, where the right margin is the gutter between columns.
+        On a full-width stacked card that right margin became dead space, so a page's card
+        right edges sat 12px apart depending on whether that view happened to override it.
+        Four pages had visibly misaligned cards because of it.
+
+        CardStyle       -> full-width cards stacked vertically
+        GridCardStyle   -> cards laid out in a WrapPanel
+
+        A guard test fails the build if either is used in the wrong container.
+    -->
     <Style x:Key="CardStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
@@ -20,26 +32,20 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- Cards that are themselves clickable or contain the page's action. -->
-    <Style x:Key="InteractiveCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceOverlayBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-            </Trigger>
-        </Style.Triggers>
+    <Style x:Key="GridCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+        <Setter Property="Margin" Value="{DynamicResource CardMarginGrid}"/>
     </Style>
 
     <!-- The one card per page carrying the primary action. -->
     <Style x:Key="HeroCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="Padding" Value="20"/>
+        <Setter Property="Padding" Value="{DynamicResource CardPaddingHero}"/>
     </Style>
 
     <!-- Compact tile for a single number, used on the dashboard and library headers. -->
-    <Style x:Key="StatTileStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
-        <Setter Property="Padding" Value="14,12,14,12"/>
-        <Setter Property="MinWidth" Value="150"/>
+    <Style x:Key="StatTileStyle" TargetType="Border" BasedOn="{StaticResource GridCardStyle}">
+        <Setter Property="Padding" Value="{DynamicResource StatTilePadding}"/>
+        <Setter Property="MinWidth" Value="{DynamicResource StatTileMinWidth}"/>
     </Style>
 
     <!-- Inline banner for warnings and confirmations. Deliberately not a modal MessageBox:
@@ -70,14 +76,62 @@
         <Setter Property="Margin" Value="0,14,0,14"/>
     </Style>
 
-    <!-- Small rounded status chip, e.g. "Running", "Offline". -->
+    <!--
+        ============================================================================
+        CHIPS
+        ============================================================================
+
+        V2.0's chip was a 20px-tall capsule with RadiusPill and 9px text. Two things made
+        it read as a stretched oval rather than a tag:
+
+          - The glyph ink filled only ~32% of the chip's height (9px text, 6.5px cap
+            height, in a 20px box), so it looked like tiny text floating in a balloon.
+          - A pill radius CLAMPS to half the shorter side, so each end became a full
+            semicircle of diameter 20. On "CAUTION" that is 33% of the total width in
+            pure curve; on "KEPT" it is 47%.
+
+        The fix is all three levers at once: text up to the scale floor (11px), padding
+        rebalanced so height is intentional rather than a by-product of the line box, and
+        RadiusSm instead of a pill so the ends are a rounded rectangle.
+        ============================================================================
+    -->
     <Style x:Key="ChipStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceInsetBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource RadiusPill}"/>
-        <Setter Property="Padding" Value="9,3,9,3"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}"/>
+        <Setter Property="Padding" Value="8,2,8,2"/>
+        <Setter Property="MinHeight" Value="20"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+
+    <!-- Named variants, so views stop overriding Background/BorderBrush inline. -->
+    <Style x:Key="ChipSuccessStyle" TargetType="Border" BasedOn="{StaticResource ChipStyle}">
+        <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+    </Style>
+
+    <Style x:Key="ChipWarningStyle" TargetType="Border" BasedOn="{StaticResource ChipStyle}">
+        <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+    </Style>
+
+    <Style x:Key="ChipDangerStyle" TargetType="Border" BasedOn="{StaticResource ChipStyle}">
+        <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+    </Style>
+
+    <Style x:Key="ChipAccentStyle" TargetType="Border" BasedOn="{StaticResource ChipStyle}">
+        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+
+    <!-- Overlay shown in place of an empty list or grid. -->
+    <Style x:Key="EmptyStatePanelStyle" TargetType="StackPanel">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="24"/>
     </Style>
 
 </ResourceDictionary>

@@ -35,7 +35,11 @@
     <!-- ===================== Borders ===================== -->
     <Color x:Key="BorderSubtleColor">#E1E7EE</Color>
     <Color x:Key="BorderStrongColor">#C8D2DE</Color>
-    <Color x:Key="BorderFocusColor">#0E7FD1</Color>
+
+    <!-- See Palette.Dark.xaml: this must differ from AccentColor or the focus ring is invisible
+         on any accent-filled control. Inverted relative to dark so it reads on white cards. -->
+    <Color x:Key="BorderFocusColor">#16202C</Color>
+    <Color x:Key="BorderFocusInnerColor">#FFFFFF</Color>
 
     <!-- ===================== Text ===================== -->
     <Color x:Key="TextPrimaryColor">#16202C</Color>
@@ -78,6 +82,13 @@
     <Color x:Key="DangerPressedColor">#A32020</Color>
     <Color x:Key="DangerSubtleColor">#FBE3E3</Color>
 
+    <!-- ===================== Interaction overlays =====================
+         See Palette.Dark.xaml. Darkening tints here, since a white overlay would be invisible
+         against light surfaces. -->
+    <Color x:Key="ButtonHoverOverlayColor">#14000000</Color>
+    <Color x:Key="ButtonPressOverlayColor">#2B000000</Color>
+    <Color x:Key="RowHoverOverlayColor">#0F000000</Color>
+
     <!-- ===================== Disabled ===================== -->
     <Color x:Key="DisabledBgColor">#E4E9EF</Color>
     <Color x:Key="DisabledBorderColor">#D3DAE3</Color>
@@ -114,6 +125,7 @@
     <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource BorderFocusColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="{StaticResource BorderFocusInnerColor}" po:Freeze="True"/>
 
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" po:Freeze="True"/>
@@ -149,6 +161,10 @@
     <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DangerPressedBrush" Color="{StaticResource DangerPressedColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}" po:Freeze="True"/>
+
+    <SolidColorBrush x:Key="ButtonHoverOverlayBrush" Color="{StaticResource ButtonHoverOverlayColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ButtonPressOverlayBrush" Color="{StaticResource ButtonPressOverlayColor}" po:Freeze="True"/>
+    <SolidColorBrush x:Key="RowHoverOverlayBrush" Color="{StaticResource RowHoverOverlayColor}" po:Freeze="True"/>
 
     <SolidColorBrush x:Key="DisabledBgBrush" Color="{StaticResource DisabledBgColor}" po:Freeze="True"/>
     <SolidColorBrush x:Key="DisabledBorderBrush" Color="{StaticResource DisabledBorderColor}" po:Freeze="True"/>
