@@ -6,6 +6,38 @@ disk reclamation, config backups, account switching and per-game launch options.
 Current version **2.5.0** (`VersionPrefix` in `Directory.Build.props` — the single source of truth;
 the app, the setup binary and the About card all read it from there).
 
+> **Start sessions from this directory.** This file only auto-loads when the working directory is
+> the repo:
+> ```
+> cd "...\Documents\Projects\SteamToolkit\Source" && claude
+> ```
+> Launching from a parent folder means none of what follows is loaded. That has already happened
+> once and cost a session.
+
+## Where things live
+
+```
+...\Documents\Projects\SteamToolkit\
+├── Source\           <- this repo
+├── Releases\         <- CURRENT version only (2.5.0)
+└── Older Versions\   <- v1.1.0\, v2.0.0\ — installer + portable + source zip each
+```
+
+**Release promotion rule:** `Releases\` holds only the current version. Before publishing a new one,
+move the outgoing release to `Older Versions\v<old>\` and export its source with
+`git archive --format=zip -o source-v<old>.zip v<old>`. `publish.ps1` does *not* do this for you —
+it overwrites `Releases\` in place.
+
+## Current state
+
+- Branch `v2-theme-and-services`, version 2.5.0, **123 tests green**.
+- Tags: `v1.1.0` → `b53b2bb`, `v2.0.0` → `c574005`, `v2.5.0` → `e7a3836`.
+- Git identity is set **locally in this repo** (`the repository owner`). There is no global
+  git config on this machine, so commits will fail anywhere else without `-c user.name=…`.
+- The user installs builds themselves; their installed copy may lag behind `Releases\`.
+- Deliberately not done: no live update check, no scheduled cache clearing, `InteractiveCardStyle`
+  is defined but unused, `SharedSizeGroup` card alignment was planned and never applied.
+
 ## Commands
 
 ```powershell
@@ -23,8 +55,9 @@ pwsh -File build\publish.ps1 -SkipTests -NoIcon
 unrecognised argument as a test-name filter, so `-v n` or `--no-build` silently selects zero
 tests and still exits 0. Pass a bare fixture or test name to filter deliberately.
 
-`publish.ps1` writes to `...\Downloads\Car's Steam Toolkit V2.5\` —
-`Car's Steam Toolkit Setup.exe`, `Portable\Car's Steam Toolkit.exe`, `README.txt`, `checksums.txt`.
+`publish.ps1` writes to `..\Releases\` — `Car's Steam Toolkit Setup.exe`,
+`Portable\Car's Steam Toolkit.exe`, `README.txt`, `checksums.txt`. See the promotion rule above
+before running it on a version bump.
 
 ## Layout
 
@@ -145,14 +178,13 @@ look off-centre.
   `SetForegroundWindow` at all — focusing a window whose default control is an action button once
   appeared to restart the user's Steam mid-capture.
 
-## Known cruft
+## Open threads
 
-`Controls.Buttons.xaml` and `Controls.Cards.xaml` at the **repo root** are 0-byte strays committed by
-accident in `c574005`. They're outside every project directory so nothing compiles them. Safe to
-delete. The real ones are in `SteamToolkit.Shared\Themes\`.
+The user may supply a custom icon PNG (1024×1024, transparent) to feed through
+`tools\generate-icon.ps1` → `SteamToolkit\Assets\app.ico`.
 
-## Not done, deliberately
-
-No live update check, no scheduled cache clearing. `InteractiveCardStyle` is defined but unused.
-`SharedSizeGroup` card alignment was planned and not applied. The user may supply a custom icon PNG
-(1024×1024, transparent) to feed through `tools\generate-icon.ps1` → `SteamToolkit\Assets\app.ico`.
+They intend to set up FreeFileSync/RealTimeSync to mirror `…\Projects\` into iCloud. **Do not move
+this repo into an iCloud-synced folder** — `...\iCloudDrive` carries a `ReparsePoint`
+attribute, meaning on-demand eviction is live. iCloud can dehydrate a `.git` object or a `bin\` DLL
+mid-build, and it resolves conflicts by duplicating files, which corrupts repos. Syncing a copy
+outward is fine; working inside the synced folder is not.

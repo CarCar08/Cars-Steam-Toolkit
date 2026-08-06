@@ -11,6 +11,10 @@
     here uses double-quoted strings and Join-Path, and arguments are passed as arrays, because a
     PowerShell single-quoted string cannot contain a bare apostrophe.
 
+    ARCHIVE POLICY: -OutputDir ("..\Releases") holds ONLY the current version. Before shipping a new
+    version, move the outgoing release to "..\Older Versions\v<old>\" and export its source with
+    `git archive --format=zip -o source-v<old>.zip v<old>`. This script does not do that for you.
+
         pwsh -File build\publish.ps1
         pwsh -File build\publish.ps1 -SkipTests
 #>
