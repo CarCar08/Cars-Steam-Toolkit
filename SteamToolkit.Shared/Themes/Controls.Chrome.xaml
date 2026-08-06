@@ -519,9 +519,18 @@
                                        Fill="{TemplateBinding Foreground}"
                                        RadiusX="3" RadiusY="3"/>
 
-                            <!-- Indeterminate sweep: a fixed-width bar translated across the
-                                 track. Separate from PART_Indicator so WPF's own sizing of that
-                                 element cannot fight the animation. -->
+                            <!--
+                                Indeterminate sweep: a fixed-width bar translated across the
+                                track. Separate from PART_Indicator so WPF's own sizing of that
+                                element cannot fight the animation.
+
+                                The travel distance is a FIXED number, not a binding to the
+                                track width. A Binding inside a Storyboard makes the timeline
+                                non-freezable, and WPF freezes storyboards when it seals a
+                                ControlTemplate - which threw "Initialization of ProgressBar
+                                threw an exception" the moment one was created. Overshoot is
+                                harmless because the host Grid clips.
+                            -->
                             <Rectangle x:Name="Sweep"
                                        Width="90"
                                        HorizontalAlignment="Left"
@@ -544,7 +553,7 @@
                                         <DoubleAnimation Storyboard.TargetName="SweepSlide"
                                                          Storyboard.TargetProperty="X"
                                                          From="-90"
-                                                         To="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                                         To="900"
                                                          Duration="0:0:1.4">
                                             <DoubleAnimation.EasingFunction>
                                                 <SineEase EasingMode="EaseInOut"/>

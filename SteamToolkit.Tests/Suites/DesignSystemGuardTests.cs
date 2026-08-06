@@ -151,6 +151,40 @@ public sealed class DesignSystemGuardTests
     }
 
     /// <summary>
+    /// A Binding anywhere inside a Storyboard makes the timeline non-freezable. WPF freezes
+    /// storyboards when it seals a ControlTemplate, so the control then throws on construction -
+    /// "Initialization of 'System.Windows.Controls.ProgressBar' threw an exception". Values
+    /// inside an animation must be literals.
+    /// </summary>
+    [Test]
+    public static void Storyboards_contain_no_bindings()
+    {
+        var offenders = new List<string>();
+
+        foreach (var file in RepoLocator.ThemeFiles())
+        {
+            foreach (var storyboard in XDocument.Load(file).Descendants()
+                         .Where(e => e.Name.LocalName == "Storyboard"))
+            {
+                foreach (var element in storyboard.DescendantsAndSelf())
+                {
+                    foreach (var attribute in element.Attributes())
+                    {
+                        if (attribute.Value.Contains("{Binding", StringComparison.Ordinal)
+                            || attribute.Value.Contains("{TemplateBinding", StringComparison.Ordinal))
+                        {
+                            offenders.Add($"{Path.GetFileName(file)}: {element.Name.LocalName}.{attribute.Name.LocalName} = {attribute.Value}");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(offenders,
+            "a binding inside a storyboard makes it non-freezable, so the templated control throws on construction");
+    }
+
+    /// <summary>
     /// An unnamed Transform inside a ControlTemplate is frozen along with the template and
     /// throws the moment an animation targets it.
     /// </summary>
