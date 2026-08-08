@@ -23,6 +23,89 @@
         ============================================================================
     -->
 
+    <!-- ===================== SELECTABLE TEXT =====================
+
+         WPF TextBlock cannot select text. At all - there is no property for it. That is why
+         nothing in this app was selectable before 2.6.0, including error messages someone might
+         reasonably want to paste somewhere.
+
+         The fix is a read-only TextBox stripped back to look exactly like a TextBlock. The
+         alternative - reflecting into System.Windows.Documents.TextEditor to graft a text editor
+         onto a real TextBlock - was rejected: it depends on an internal WPF type, cannot be
+         guard-tested, and would fail silently on a runtime update.
+
+         ONE TRADE-OFF, deliberately accepted: TextBox has no TextTrimming, so these styles cannot
+         show an ellipsis. Where truncation matters - DataGrid cells especially - keep the
+         TextBlock and offer copying through the grid's own clipboard support instead.
+
+         IsTabStop is False throughout. These are static labels; putting every stat value into the
+         tab order would make keyboard navigation useless.
+    -->
+
+    <ContextMenu x:Key="SelectableTextContextMenu">
+        <MenuItem Command="ApplicationCommands.Copy"
+                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+        <MenuItem Command="ApplicationCommands.SelectAll"
+                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    </ContextMenu>
+
+    <Style x:Key="SelectableTextStyle" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="IsReadOnlyCaretVisible" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Cursor" Value="IBeam"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="SelectionOpacity" Value="0.4"/>
+        <!-- Keeps the highlight visible after focus moves, so a copied range stays obvious. -->
+        <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True"/>
+        <Setter Property="ContextMenu" Value="{StaticResource SelectableTextContextMenu}"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <!-- No border, no background, no focus ring: visually this must be a TextBlock.
+                     PART_ContentHost is required by TextBoxBase and cannot be omitted. -->
+                <ControlTemplate TargetType="TextBox">
+                    <ScrollViewer x:Name="PART_ContentHost"
+                                  Background="Transparent"
+                                  Focusable="False"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Mirrors StatValueTextStyle, minus the TextTrimming that TextBox does not support. -->
+    <Style x:Key="SelectableStatValueStyle" TargetType="TextBox" BasedOn="{StaticResource SelectableTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeStat}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style x:Key="SelectableSecondaryStyle" TargetType="TextBox" BasedOn="{StaticResource SelectableTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+    </Style>
+
+    <Style x:Key="SelectableCaptionStyle" TargetType="TextBox" BasedOn="{StaticResource SelectableTextStyle}">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
+    </Style>
+
+    <!-- Paths and other values worth reading exactly. Wraps rather than trims. -->
+    <Style x:Key="SelectableMonoStyle" TargetType="TextBox" BasedOn="{StaticResource SelectableTextStyle}">
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSecondary}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
     <!-- ===================== TextBox ===================== -->
     <Style x:Key="TextBoxStyle" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>

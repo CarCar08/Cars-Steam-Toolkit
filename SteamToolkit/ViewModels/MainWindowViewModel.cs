@@ -101,6 +101,19 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         MaximizeRestoreCommand = new RelayCommand(_ => MaximizeRestoreRequested?.Invoke());
         CloseCommand = new RelayCommand(_ => CloseRequested?.Invoke());
 
+        // ---- keyboard shortcut targets ----
+        RefreshCurrentPageCommand = new RelayCommand(_ => _ = CurrentPage?.ActivateAsync(force: true));
+        FocusSearchCommand = new RelayCommand(_ => CurrentPage?.RequestSearchFocus());
+        CopyDiagnosticsCommand = new RelayCommand(_ => CopyDiagnostics());
+
+        // Ctrl+1..7 by nav-rail position. Out-of-range does nothing rather than throwing, since
+        // the binding is registered for a fixed seven keys and the rail could shrink.
+        GoToPageCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is not int index || index < 0 || index >= NavItems.Count) return;
+            Select(NavItems[index]);
+        });
+
         _statusTimer = new DispatcherTimer { Interval = VisiblePollInterval };
         _statusTimer.Tick += (_, _) => RefreshSteamStatus();
 
@@ -226,6 +239,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public RelayCommand MinimizeCommand { get; }
     public RelayCommand MaximizeRestoreCommand { get; }
     public RelayCommand CloseCommand { get; }
+    public RelayCommand RefreshCurrentPageCommand { get; }
+    public RelayCommand FocusSearchCommand { get; }
+    public RelayCommand GoToPageCommand { get; }
+    public RelayCommand CopyDiagnosticsCommand { get; }
 
     // ===================== Lifecycle =====================
 
@@ -403,6 +420,31 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
             _services.Log.Error($"Could not copy the log: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Puts a full environment summary on the clipboard - version, Steam paths, every library
+    /// with its live status, the real drive list and the recent log.
+    /// <para>
+    /// The library list comes from <c>libraryfolders.vdf</c> rather than the resolved path list,
+    /// because an entry that no longer resolves is exactly the kind of thing being chased and is
+    /// invisible in the verified list.
+    /// </para>
+    /// </summary>
+    private void CopyDiagnostics()
+    {
+        try
+        {
+            var scan = new Steam.LibraryFoldersEditor(() => _services.Session.GetStatus().IsRunning)
+                .Scan(_services.SteamPaths.Current);
+
+            Clipboard.SetText(DiagnosticsReport.Build(_services, scan.Ok ? scan.Value : null));
+            _services.Log.Success("Diagnostics copied to the clipboard.");
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException)
+        {
+            _services.Log.Error($"Could not copy diagnostics: {ex.Message}");
         }
     }
 

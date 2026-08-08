@@ -216,26 +216,42 @@
                                 </StackPanel>
                             </Grid>
 
-                            <ScrollViewer x:Name="LogScrollViewer" Grid.Row="1" Height="160"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          Padding="12,0,12,10"
-                                          ScrollChanged="LogScrollViewer_ScrollChanged"
-                                          Visibility="{Binding IsLogExpanded, Converter={StaticResource BoolToVis}}">
-                                <ItemsControl ItemsSource="{Binding ActivityLog.Entries}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding DisplayText}"
-                                                       FontFamily="{DynamicResource MonoFont}"
-                                                       Margin="0,1,0,1" TextWrapping="Wrap"
-                                                       Foreground="{Binding Level, Converter={StaticResource LogBrush}}"/>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
+                            <!--
+                                Read-only RichTextBox rather than an ItemsControl of TextBlocks.
+                                WPF TextBlock cannot select text, so before 2.6.0 the log could
+                                only be copied wholesale by button - never drag-selected a line at
+                                a time. Content is driven from code by ActivityLogPresenter: a
+                                FlowDocument is not bindable to a collection, and appending beats
+                                rebuilding every paragraph on each drain.
+                            -->
+                            <RichTextBox x:Name="LogView" Grid.Row="1" Height="160"
+                                         IsReadOnly="True"
+                                         IsReadOnlyCaretVisible="False"
+                                         IsTabStop="False"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="12,0,12,10"
+                                         FontFamily="{DynamicResource MonoFont}"
+                                         FontSize="{DynamicResource FontSizeSecondary}"
+                                         SelectionBrush="{DynamicResource AccentBrush}"
+                                         SelectionOpacity="0.4"
+                                         IsInactiveSelectionHighlightEnabled="True"
+                                         VerticalScrollBarVisibility="Auto"
+                                         HorizontalScrollBarVisibility="Disabled"
+                                         Visibility="{Binding IsLogExpanded, Converter={StaticResource BoolToVis}}">
+                                <RichTextBox.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Command="ApplicationCommands.Copy" Header="_Copy selection"
+                                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        <MenuItem Command="ApplicationCommands.SelectAll" Header="Select _all"
+                                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        <Separator/>
+                                        <MenuItem Command="{Binding CopyLogCommand}" Header="Copy _whole log"/>
+                                        <MenuItem Command="{Binding ExportLogCommand}" Header="_Export to file..."/>
+                                        <MenuItem Command="{Binding ClearLogCommand}" Header="C_lear log"/>
+                                    </ContextMenu>
+                                </RichTextBox.ContextMenu>
+                            </RichTextBox>
                         </Grid>
                     </Border>
                 </Grid>

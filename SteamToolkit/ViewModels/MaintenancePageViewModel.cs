@@ -18,6 +18,10 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
     private BackupRecord? _selectedBackup;
     private bool _isConfirmingRestore;
 
+    private readonly LibraryFoldersEditor _libraries;
+    private SteamLibraryEntry? _pendingLibraryRemoval;
+    private string _librarySummary = string.Empty;
+
     public MaintenancePageViewModel(AppServices services) : base(services)
     {
         VerifyCommand = new AsyncRelayCommand(() => RunAsync("Verifying Steam's files",
@@ -34,6 +38,19 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
         DeleteBackupCommand = new AsyncRelayCommand(DeleteSelectedAsync);
         OpenBackupFolderCommand = new RelayCommand(_ =>
             Log.Result(Services.Uri.OpenFolder(Services.Backups.BackupDirectory, "the backups folder")));
+
+        _libraries = new LibraryFoldersEditor(() => Services.Session.GetStatus().IsRunning);
+
+        RefreshLibrariesCommand = new RelayCommand(_ => RefreshLibraries());
+        OpenLibraryFolderCommand = new RelayCommand(p => WithLibrary(p, entry =>
+            Log.Result(Services.Uri.OpenFolder(entry.Path, $"the library at '{entry.Path}'"))));
+        CopyLibraryPathCommand = new RelayCommand(p => WithLibrary(p, CopyLibraryPath));
+        RemoveLibraryCommand = new AsyncRelayCommand(RemoveStaleLibraryAsync);
+        RequestRemoveLibraryCommand = new RelayCommand(p => WithLibrary(p, entry =>
+        {
+            PendingLibraryRemoval = entry.IsRemovable ? entry : null;
+        }));
+        CancelRemoveLibraryCommand = new RelayCommand(_ => PendingLibraryRemoval = null);
     }
 
     public override string Key => "maintenance";
@@ -123,9 +140,116 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
     public AsyncRelayCommand DeleteBackupCommand { get; }
     public RelayCommand OpenBackupFolderCommand { get; }
 
+    // ===================== Steam libraries =====================
+
+    public BulkObservableCollection<SteamLibraryEntry> Libraries { get; } = new();
+
+    public RelayCommand RefreshLibrariesCommand { get; }
+    public RelayCommand OpenLibraryFolderCommand { get; }
+    public RelayCommand CopyLibraryPathCommand { get; }
+    public RelayCommand RequestRemoveLibraryCommand { get; }
+    public RelayCommand CancelRemoveLibraryCommand { get; }
+    public AsyncRelayCommand RemoveLibraryCommand { get; }
+
+    /// <summary>Set when a removal has been requested; the view shows a confirmation while non-null.</summary>
+    public SteamLibraryEntry? PendingLibraryRemoval
+    {
+        get => _pendingLibraryRemoval;
+        private set
+        {
+            if (!SetProperty(ref _pendingLibraryRemoval, value)) return;
+            OnPropertyChanged(nameof(IsConfirmingLibraryRemoval));
+        }
+    }
+
+    public bool IsConfirmingLibraryRemoval => _pendingLibraryRemoval is not null;
+
+    public string LibrarySummary
+    {
+        get => _librarySummary;
+        private set => SetProperty(ref _librarySummary, value);
+    }
+
+    public bool HasStaleLibraries => Libraries.Any(l => l.Status == SteamLibraryStatus.Missing);
+
+    private void RefreshLibraries()
+    {
+        var scan = _libraries.Scan(Services.SteamPaths.Current);
+
+        if (!scan.Ok || scan.Value is null)
+        {
+            Libraries.ReplaceAll(Array.Empty<SteamLibraryEntry>());
+            LibrarySummary = scan.Message;
+            OnPropertyChanged(nameof(HasStaleLibraries));
+            return;
+        }
+
+        Libraries.ReplaceAll(scan.Value);
+
+        var stale = scan.Value.Count(l => l.Status == SteamLibraryStatus.Missing);
+        LibrarySummary = stale == 0
+            ? $"{scan.Value.Count} librar{(scan.Value.Count == 1 ? "y" : "ies")}, all present."
+            : $"{scan.Value.Count} listed, {stale} no longer on disk.";
+
+        OnPropertyChanged(nameof(HasStaleLibraries));
+    }
+
+    private static void WithLibrary(object? parameter, Action<SteamLibraryEntry> action)
+    {
+        if (parameter is SteamLibraryEntry entry) action(entry);
+    }
+
+    private void CopyLibraryPath(SteamLibraryEntry entry)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(entry.Path);
+            Log.Success($"Copied: {entry.Path}");
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            Log.Error($"Could not copy to the clipboard: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Removes a stale entry from <c>libraryfolders.vdf</c>, backing it up first.
+    /// <para>
+    /// The backup is not optional and its failure aborts the edit. This writes to a file Steam
+    /// owns, so there must always be a way back.
+    /// </para>
+    /// </summary>
+    private async Task RemoveStaleLibraryAsync()
+    {
+        var target = PendingLibraryRemoval;
+        if (target is null) return;
+
+        PendingLibraryRemoval = null;
+
+        await RunAsync($"Removing '{target.Path}' from Steam's library list", async () =>
+        {
+            // PreRiskyAction is exempt from retention pruning, so this backup cannot be aged out
+            // from under the user by later manual backups.
+            var backup = await Services.Backups.CreateAsync(
+                BackupKind.PreRiskyAction, BackupScope.ConfigOnly, Services.AppInfo.Version).ConfigureAwait(true);
+
+            if (!backup.Ok)
+            {
+                return OpResult.Failure($"Backup failed, so nothing was changed: {backup.Message}");
+            }
+
+            Log.Detail($"Backed up Steam's config before editing: {backup.Message}");
+
+            return _libraries.RemoveLibrary(Services.SteamPaths.Current, target.Path);
+        }).ConfigureAwait(true);
+
+        RefreshLibraries();
+    }
+
     protected override async Task OnActivatedAsync()
     {
         CheckDiskSpace();
+        RefreshLibraries();
         await RefreshBackupsAsync().ConfigureAwait(true);
         await RefreshServerStatusAsync().ConfigureAwait(true);
     }

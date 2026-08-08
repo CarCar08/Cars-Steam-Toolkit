@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
+using SteamToolkit.Controls;
 using SteamToolkit.Services;
 using SteamToolkit.Shared.Theming;
 using SteamToolkit.ViewModels;
@@ -16,8 +17,10 @@ public partial class MainWindow : Window
     private readonly MainWindowViewModel _viewModel;
 
     private bool _isTrulyClosing;
-    private bool _autoScrollLog = true;
     private bool _hasWarnedAboutTray;
+
+    /// <summary>Owns the log's FlowDocument. Null only before <c>InitializeComponent</c> runs.</summary>
+    private readonly ActivityLogPresenter _logPresenter;
 
     public MainWindow(AppServices services, MainWindowViewModel viewModel)
     {
@@ -39,15 +42,42 @@ public partial class MainWindow : Window
         viewModel.PageChanged += PlayPageTransition;
 
         services.Theme.ThemeApplied += OnThemeApplied;
-        services.Log.Entries.CollectionChanged += (_, _) => ScrollLogToEnd();
         viewModel.LogStateChanged += OnLogStateChanged;
+
+        _logPresenter = new ActivityLogPresenter(LogView, services.Log.Entries);
 
         LogRow.Height = new GridLength(services.CurrentSettings.LogPanelHeight, GridUnitType.Pixel);
 
+        RegisterShortcuts(viewModel);
+
+        Closing += OnClosing;
+    }
+
+    /// <summary>
+    /// Application-wide keyboard shortcuts.
+    /// <para>
+    /// Through 2.5.0 this app had exactly one (Ctrl+L). Everything else needed the mouse, which is
+    /// slow for a utility whose whole point is doing something quickly and getting out.
+    /// </para>
+    /// </summary>
+    private void RegisterShortcuts(MainWindowViewModel viewModel)
+    {
         // Ctrl+L cycles the log, so it stays reachable when fully hidden.
         InputBindings.Add(new KeyBinding(viewModel.ToggleLogCommand, Key.L, ModifierKeys.Control));
 
-        Closing += OnClosing;
+        InputBindings.Add(new KeyBinding(viewModel.RefreshCurrentPageCommand, Key.F5, ModifierKeys.None));
+        InputBindings.Add(new KeyBinding(viewModel.FocusSearchCommand, Key.F, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(viewModel.CopyDiagnosticsCommand, Key.D, ModifierKeys.Control | ModifierKeys.Shift));
+
+        // Ctrl+1..7 jump straight to a page, in nav-rail order.
+        var numberKeys = new[] { Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7 };
+        for (var i = 0; i < numberKeys.Length; i++)
+        {
+            InputBindings.Add(new KeyBinding(viewModel.GoToPageCommand, numberKeys[i], ModifierKeys.Control)
+            {
+                CommandParameter = i
+            });
+        }
     }
 
     // ================================================================
@@ -221,31 +251,6 @@ public partial class MainWindow : Window
     }
 
     // ================================================================
-    // Activity log scrolling
-    // ================================================================
-
-    private void LogScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
-    {
-        if (sender is not ScrollViewer viewer) return;
-
-        // Only keep auto-scrolling while the user is already at the bottom. V1 forced a scroll
-        // on every entry, so reading back through the log during a long operation was impossible.
-        if (e.ExtentHeightChange == 0)
-        {
-            _autoScrollLog = viewer.VerticalOffset >= viewer.ScrollableHeight - 2;
-        }
-    }
-
-    private void ScrollLogToEnd()
-    {
-        if (!_autoScrollLog || LogScrollViewer is null) return;
-
-        Dispatcher.BeginInvoke(
-            new Action(() => LogScrollViewer.ScrollToEnd()),
-            System.Windows.Threading.DispatcherPriority.Background);
-    }
-
-    // ================================================================
     // Show / hide / exit
     // ================================================================
 
@@ -318,6 +323,7 @@ public partial class MainWindow : Window
 
         SaveWindowState();
 
+        _logPresenter.Dispose();
         _viewModel.Dispose();
         _services.Dispose();
 

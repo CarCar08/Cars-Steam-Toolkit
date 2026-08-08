@@ -71,6 +71,89 @@
                 </Border>
             </WrapPanel>
 
+            <!-- ===================== STEAM LIBRARIES =====================
+                 Steam has no way to drop a library entry once its drive letter is gone, so a
+                 re-lettered disk stays listed forever and warns on every scan.
+            -->
+            <TextBlock Text="STEAM LIBRARIES" Style="{StaticResource SectionHeaderTextStyle}"/>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox Grid.Column="0" Text="{Binding LibrarySummary, Mode=OneWay}"
+                                 Style="{StaticResource SelectableSecondaryStyle}"
+                                 TextWrapping="Wrap" VerticalAlignment="Center"/>
+
+                        <Button Grid.Column="1" Content="Rescan" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding RefreshLibrariesCommand}"/>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Libraries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="0,8,0,8" BorderThickness="0,0,0,1"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBox Text="{Binding Path, Mode=OneWay}"
+                                                     Style="{StaticResource SelectableMonoStyle}"/>
+                                            <TextBox Text="{Binding StatusText, Mode=OneWay}"
+                                                     Style="{StaticResource SelectableCaptionStyle}"
+                                                     Margin="0,2,0,0"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Copy path" Style="{StaticResource GhostButtonStyle}"
+                                                    Command="{Binding DataContext.CopyLibraryPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+
+                                            <Button Content="Open" Style="{StaticResource GhostButtonStyle}"
+                                                    Command="{Binding DataContext.OpenLibraryFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding IsRemovable, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+
+                                            <!-- Only offered for entries that are genuinely absent. -->
+                                            <Button Content="Remove entry" Style="{StaticResource DangerButtonStyle}"
+                                                    Command="{Binding DataContext.RequestRemoveLibraryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip="Remove this dead entry from Steam's library list"
+                                                    Visibility="{Binding IsRemovable, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Confirmation, because this writes to a file Steam owns. -->
+                    <Border Style="{StaticResource InlineBannerStyle}" Margin="0,10,0,0"
+                            Visibility="{Binding IsConfirmingLibraryRemoval, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                       Text="{Binding PendingLibraryRemoval.Path, StringFormat='Remove &quot;{0}&quot; from Steam''s library list?'}"/>
+                            <TextBlock Style="{StaticResource DescriptionTextStyle}" TextWrapping="Wrap"
+                                       Text="Steam must be closed first - it rewrites this file on exit and would put the entry back. Your Steam configuration is backed up automatically before anything is changed. No games are touched."/>
+                            <StackPanel Orientation="Horizontal" Margin="{StaticResource CardActionRowMargin}">
+                                <Button Content="Remove it" Style="{StaticResource DangerButtonStyle}"
+                                        Command="{Binding RemoveLibraryCommand}"/>
+                                <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding CancelRemoveLibraryCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
             <!-- ===================== BACKUPS ===================== -->
             <TextBlock Text="CONFIGURATION BACKUPS" Style="{StaticResource SectionHeaderTextStyle}"/>
 

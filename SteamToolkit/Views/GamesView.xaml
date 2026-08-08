@@ -43,7 +43,7 @@
             <Border Style="{StaticResource StatTileStyle}">
                 <StackPanel>
                     <TextBlock Text="GAMES" Style="{StaticResource StatLabelTextStyle}"/>
-                    <TextBlock Text="{Binding FilteredCount}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBox Text="{Binding FilteredCount, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                     <TextBlock Text="{Binding CountSummary}" Style="{StaticResource CaptionTextStyle}"/>
                 </StackPanel>
             </Border>
@@ -51,7 +51,7 @@
             <Border Style="{StaticResource StatTileStyle}">
                 <StackPanel>
                     <TextBlock Text="SIZE SHOWN" Style="{StaticResource StatLabelTextStyle}"/>
-                    <TextBlock Text="{Binding FilteredSize}" Style="{StaticResource StatValueTextStyle}"/>
+                    <TextBox Text="{Binding FilteredSize, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                     <TextBlock Style="{StaticResource CaptionTextStyle}">
                         <Run Text="of"/><Run Text=" "/><Run Text="{Binding TotalSize, Mode=OneWay}"/><Run Text=" total"/>
                     </TextBlock>
@@ -64,7 +64,26 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource StatTileStyle}">
+                        <!--
+                            Left-click filters to this drive. The text stays a TextBlock rather
+                            than a selectable TextBox on purpose: a TextBox would swallow the
+                            click and the tile would stop filtering. Copying is on the right-click
+                            menu instead, which is why the two kinds of tile differ.
+                        -->
+                        <Border Style="{StaticResource StatTileStyle}" Cursor="Hand"
+                                ToolTip="{Binding Path, StringFormat='Click to show only games on this drive&#x0a;{0}'}">
+                            <Border.InputBindings>
+                                <MouseBinding MouseAction="LeftClick"
+                                              Command="{Binding DataContext.FilterByDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              CommandParameter="{Binding DriveLabel}"/>
+                            </Border.InputBindings>
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Show only this drive"
+                                              Command="{Binding PlacementTarget.DataContext.FilterByDriveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext.DriveLabel, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                </ContextMenu>
+                            </Border.ContextMenu>
                             <StackPanel>
                                 <TextBlock Text="{Binding DriveLabel}" Style="{StaticResource StatLabelTextStyle}"/>
                                 <TextBlock Style="{StaticResource TitleTextStyle}" Margin="0,4,0,0"
@@ -82,7 +101,10 @@
         <!-- Surfaces manifests that could not be read, instead of silently dropping games. -->
         <Border Grid.Row="2" Style="{StaticResource InlineBannerStyle}"
                 Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding ProblemSummary}" Style="{StaticResource BodyTextStyle}"/>
+            <!-- Selectable: an error worth showing is an error worth being able to copy. -->
+            <TextBox Text="{Binding ProblemSummary, Mode=OneWay}"
+                     Style="{StaticResource SelectableTextStyle}"
+                     TextWrapping="Wrap"/>
         </Border>
 
         <!-- ===================== SEARCH, FILTERS, SORT ===================== -->
@@ -95,9 +117,15 @@
                 </Grid.ColumnDefinitions>
 
                 <Grid Grid.Column="0">
-                    <TextBox Style="{StaticResource SearchBoxStyle}"
+                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchBoxStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
-                             ToolTip="Search by game name"/>
+                             ToolTip="Search by game name (Ctrl+F)">
+                        <TextBox.InputBindings>
+                            <!-- Esc clears the search rather than leaving it stuck with no
+                                 obvious way back to the full list. -->
+                            <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                     <TextBlock Text="{DynamicResource IconSearch}"
                                Style="{StaticResource IconSmallTextStyle}"
                                Foreground="{DynamicResource TextTertiaryBrush}"
@@ -159,9 +187,40 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
+                <!--
+                    ClipboardCopyMode gives Ctrl+C on selected rows, which is how the grid gets
+                    copy support without turning every cell into a TextBox - a TextBox has no
+                    TextTrimming, so the long-name ellipsis below would be lost.
+                -->
                 <DataGrid Grid.Row="0" Style="{StaticResource DataGridStyle}"
                           ItemsSource="{Binding GamesView}"
-                          SelectedItem="{Binding SelectedGame, Mode=TwoWay}">
+                          SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                          ClipboardCopyMode="IncludeHeader">
+                    <DataGrid.InputBindings>
+                        <MouseBinding MouseAction="LeftDoubleClick"
+                                      Command="{Binding OpenFolderCommand}"
+                                      CommandParameter="{Binding SelectedGame}"/>
+                        <KeyBinding Key="Enter"
+                                    Command="{Binding LaunchCommand}"
+                                    CommandParameter="{Binding SelectedGame}"/>
+                    </DataGrid.InputBindings>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="_Launch" Command="{Binding LaunchCommand}" CommandParameter="{Binding SelectedGame}"/>
+                            <MenuItem Header="Open install _folder" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding SelectedGame}"/>
+                            <MenuItem Header="_Verify files" Command="{Binding VerifyCommand}" CommandParameter="{Binding SelectedGame}"/>
+                            <MenuItem Header="_Store page" Command="{Binding StorePageCommand}" CommandParameter="{Binding SelectedGame}"/>
+                            <Separator/>
+                            <MenuItem Header="Copy _name" Command="{Binding CopyGameFieldCommand}"
+                                      CommandParameter="{Binding SelectedGame.AppId, StringFormat='name|{0}'}"/>
+                            <MenuItem Header="Copy install _path" Command="{Binding CopyGameFieldCommand}"
+                                      CommandParameter="{Binding SelectedGame.AppId, StringFormat='path|{0}'}"/>
+                            <MenuItem Header="Copy si_ze" Command="{Binding CopyGameFieldCommand}"
+                                      CommandParameter="{Binding SelectedGame.AppId, StringFormat='size|{0}'}"/>
+                            <MenuItem Header="Copy _App ID" Command="{Binding CopyGameFieldCommand}"
+                                      CommandParameter="{Binding SelectedGame.AppId, StringFormat='appid|{0}'}"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <!-- ElementStyle carries the trimming: DataGridTextColumn has no
                              TextTrimming property of its own, so long names clipped hard. -->

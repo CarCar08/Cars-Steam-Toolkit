@@ -47,6 +47,20 @@ public abstract class PageViewModelBase : ViewModelBase
         protected set => SetProperty(ref _busyMessage, value);
     }
 
+    /// <summary>
+    /// Whether Ctrl+F means anything on this page. Pages without a search box ignore it rather
+    /// than silently swallowing the shortcut.
+    /// </summary>
+    public virtual bool HasSearch => false;
+
+    /// <summary>
+    /// Raised when Ctrl+F is pressed while this page is showing. The view handles it - focus is a
+    /// view concern and a view model has no business holding a reference to a TextBox.
+    /// </summary>
+    public event Action? SearchFocusRequested;
+
+    public void RequestSearchFocus() => SearchFocusRequested?.Invoke();
+
     /// <summary>Called the first time the page is shown, and on an explicit refresh.</summary>
     public async Task ActivateAsync(bool force = false)
     {

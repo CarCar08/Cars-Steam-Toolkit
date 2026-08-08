@@ -70,11 +70,27 @@ public sealed class GamesPageViewModel : PageViewModelBase
         EditLaunchOptionsCommand = new AsyncRelayCommand(BeginEditLaunchOptionsAsync);
         SaveLaunchOptionsCommand = new AsyncRelayCommand(SaveLaunchOptionsAsync);
         CancelLaunchOptionsCommand = new RelayCommand(_ => IsEditingLaunchOptions = false);
+
+        // Clicking a drive tile is the obvious way to ask "what is on this drive?". The tiles were
+        // inert, leaving the drive dropdown as the only route.
+        FilterByDriveCommand = new RelayCommand(p =>
+        {
+            if (p is not string label) return;
+
+            SelectedDrive = DriveOptions.FirstOrDefault(
+                option => string.Equals(option.Value, label, StringComparison.OrdinalIgnoreCase));
+        });
+
+        CopyGameFieldCommand = new RelayCommand(CopyGameField);
+        ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty);
     }
 
     public override string Key => "games";
     public override string Title => "Games Library";
     public override string Subtitle => "Every installed game across all of your Steam libraries.";
+
+    /// <summary>Ctrl+F focuses the search box on this page.</summary>
+    public override bool HasSearch => true;
 
     public BulkObservableCollection<InstalledGame> Games { get; } = new();
     public BulkObservableCollection<LibraryFolder> Libraries { get; } = new();
@@ -277,6 +293,48 @@ public sealed class GamesPageViewModel : PageViewModelBase
     public AsyncRelayCommand EditLaunchOptionsCommand { get; }
     public AsyncRelayCommand SaveLaunchOptionsCommand { get; }
     public RelayCommand CancelLaunchOptionsCommand { get; }
+    public RelayCommand FilterByDriveCommand { get; }
+    public RelayCommand CopyGameFieldCommand { get; }
+    public RelayCommand ClearSearchCommand { get; }
+
+    /// <summary>
+    /// Copies one field of a game. The parameter is "field|appid" so a single command can serve
+    /// every entry in the row's context menu without a converter per field.
+    /// </summary>
+    private void CopyGameField(object? parameter)
+    {
+        if (parameter is not string request) return;
+
+        var separator = request.IndexOf('|');
+        if (separator <= 0) return;
+
+        var field = request[..separator];
+        var appId = request[(separator + 1)..];
+
+        var game = Games.FirstOrDefault(g => g.AppId == appId);
+        if (game is null) return;
+
+        var text = field switch
+        {
+            "name" => game.Name,
+            "path" => game.FullInstallPath,
+            "appid" => game.AppId,
+            "size" => Shared.Converters.BytesToHumanReadableConverter.FormatBytes(game.SizeOnDisk),
+            _ => null
+        };
+
+        if (string.IsNullOrEmpty(text)) return;
+
+        try
+        {
+            System.Windows.Clipboard.SetText(text);
+            Log.Success($"Copied: {text}");
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            Log.Error($"Could not copy to the clipboard: {ex.Message}");
+        }
+    }
 
     protected override Task OnActivatedAsync() => LoadAsync(force: false);
 

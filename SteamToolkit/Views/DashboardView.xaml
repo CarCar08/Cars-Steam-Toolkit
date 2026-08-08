@@ -36,21 +36,21 @@
                 <Border Style="{StaticResource StatTileStyle}">
                     <StackPanel>
                         <TextBlock Text="GAMES INSTALLED" Style="{StaticResource StatLabelTextStyle}"/>
-                        <TextBlock Text="{Binding TotalGames}" Style="{StaticResource StatValueTextStyle}"/>
+                        <TextBox Text="{Binding TotalGames, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource StatTileStyle}">
                     <StackPanel>
                         <TextBlock Text="TOTAL SIZE" Style="{StaticResource StatLabelTextStyle}"/>
-                        <TextBlock Text="{Binding TotalSize}" Style="{StaticResource StatValueTextStyle}"/>
+                        <TextBox Text="{Binding TotalSize, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource StatTileStyle}">
                     <StackPanel>
                         <TextBlock Text="LIBRARIES" Style="{StaticResource StatLabelTextStyle}"/>
-                        <TextBlock Text="{Binding LibraryCount}" Style="{StaticResource StatValueTextStyle}"/>
+                        <TextBox Text="{Binding LibraryCount, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                     </StackPanel>
                 </Border>
 
@@ -64,7 +64,7 @@
                 <Border Style="{StaticResource StatTileStyle}" MinWidth="200">
                     <StackPanel>
                         <TextBlock Text="RECLAIMABLE SPACE" Style="{StaticResource StatLabelTextStyle}"/>
-                        <TextBlock Text="{Binding Reclaimable}" Style="{StaticResource StatValueTextStyle}"/>
+                        <TextBox Text="{Binding Reclaimable, Mode=OneWay}" Style="{StaticResource SelectableStatValueStyle}"/>
                         <Button Content="Measure now" Style="{StaticResource LinkButtonStyle}"
                                 Command="{Binding MeasureReclaimableCommand}" Margin="0,6,0,0"/>
                     </StackPanel>
