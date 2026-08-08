@@ -40,6 +40,90 @@ public static class VdfWriter
     }
 
     /// <summary>
+    /// Replaces an entry's key token, leaving its value or block body untouched.
+    /// <para>
+    /// Needed to renumber <c>libraryfolders.vdf</c>, whose entries Steam writes as contiguous
+    /// <c>"0"</c>, <c>"1"</c>, <c>"2"</c>… names. Removing one would otherwise leave a hole.
+    /// </para>
+    /// </summary>
+    public static string ReplaceKey(VdfDocument document, VdfNode node, string newKey)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(node);
+
+        if (node.Span.IsEmpty)
+        {
+            throw new ArgumentException($"'{node.Key}' has no recorded source span.", nameof(node));
+        }
+
+        var text = document.SourceText;
+        var keyLength = KeyTokenLength(text, node.Span.Start);
+
+        return string.Concat(
+            text.AsSpan(0, node.Span.Start),
+            $"\"{VdfDocument.Escape(newKey)}\"",
+            text.AsSpan(node.Span.Start + keyLength));
+    }
+
+    /// <summary>
+    /// Removes an entry and the whitespace that surrounds it, so no blank line is left behind.
+    /// <para>
+    /// Unlike <see cref="SpliceValue"/> this deletes a whole block. It is still a pure byte-range
+    /// operation - nothing outside the removed range can be disturbed, which is the property that
+    /// makes editing a file Steam owns defensible at all.
+    /// </para>
+    /// </summary>
+    public static string RemoveEntry(VdfDocument document, VdfNode node)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(node);
+
+        if (node.Span.IsEmpty)
+        {
+            throw new ArgumentException($"'{node.Key}' has no recorded source span.", nameof(node));
+        }
+
+        var text = document.SourceText;
+
+        // Walk back over this line's indentation so the line disappears rather than being blanked.
+        var start = node.Span.Start;
+        while (start > 0 && (text[start - 1] == ' ' || text[start - 1] == '\t')) start--;
+
+        // Then forward over any trailing spaces and the line terminator.
+        var end = node.Span.End;
+        while (end < text.Length && (text[end] == ' ' || text[end] == '\t')) end++;
+
+        if (end < text.Length && text[end] == '\r') end++;
+        if (end < text.Length && text[end] == '\n') end++;
+
+        return string.Concat(text.AsSpan(0, start), text.AsSpan(end));
+    }
+
+    /// <summary>
+    /// Length of the key token at <paramref name="start"/>, including its quotes when quoted.
+    /// VDF permits unquoted tokens, so both forms are handled.
+    /// </summary>
+    private static int KeyTokenLength(string text, int start)
+    {
+        if (start >= text.Length) return 0;
+
+        if (text[start] != '"')
+        {
+            var bare = start;
+            while (bare < text.Length && !char.IsWhiteSpace(text[bare]) && text[bare] is not ('{' or '}')) bare++;
+            return bare - start;
+        }
+
+        for (var i = start + 1; i < text.Length; i++)
+        {
+            if (text[i] == '\\') { i++; continue; }
+            if (text[i] == '"') return i - start + 1;
+        }
+
+        throw new InvalidOperationException("Unterminated key token in the source text.");
+    }
+
+    /// <summary>
     /// Sets a value at a key path, splicing when the key exists and inserting a new entry into
     /// the parent block when it does not. Fails rather than guessing when the parent block is
     /// missing - creating intermediate blocks in a file Steam owns is not a risk worth taking.
