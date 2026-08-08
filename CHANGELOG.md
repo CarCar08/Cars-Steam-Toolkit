@@ -1,7 +1,59 @@
 # Changelog
 
-All three versions are tagged in git and retrievable as complete source with
-`git checkout v1.1.0` (or `v2.0.0`, `v2.5.0`).
+Every version is tagged in git and retrievable as complete source with
+`git checkout v1.1.0` (or `v2.0.0`, `v2.5.0`, `v2.6.0`).
+
+---
+
+## 2.6.0 — 8 August 2026 (`v2.6.0`)
+
+A usability release, prompted by two reports: a warning about a drive letter that no longer existed,
+and the discovery that no text anywhere in the app could be selected with the mouse.
+
+### Text is selectable
+
+**WPF `TextBlock` cannot select text.** There is no property for it — which is why nothing in the app
+was selectable, including error messages worth pasting somewhere.
+
+- **The activity log is now a read-only `RichTextBox`.** Drag-select across lines, `Ctrl+C` copies
+  only the selection, right-click for copy / select all / export. Per-level colour coding is
+  preserved.
+- Stat values, sizes, counts, library paths and the games problem banner are all selectable.
+- The games grid supports `Ctrl+C` on selected rows, plus a right-click menu to copy name, install
+  path, size or App ID individually.
+
+`TextBox` has no `TextTrimming`, so grid cells keep their `TextBlock` and get copying through the
+grid's own clipboard support rather than losing their ellipsis.
+
+### Stale Steam libraries can be removed
+
+A drive that gets re-lettered leaves its old entry in `libraryfolders.vdf` forever, and Steam offers
+no way to drop it. On the machine that prompted this, one physical disk was listed twice — as
+`E:\SteamLibrary` from before it was re-lettered, and as `A:\SteamLibrary` now — producing a warning
+on every scan.
+
+A new **Steam Libraries** panel on the Maintenance page lists every entry with live status, and
+offers removal for entries that are genuinely absent. Removal:
+
+- refuses while Steam is running, because Steam rewrites these files on exit and would undo it
+- refuses when the folder exists, since a disconnected-but-real drive is not stale
+- backs up Steam's configuration first and aborts if that fails
+- writes **both** copies of the file — `config\` and `steamapps\` are kept in sync by Steam, so
+  editing one alone means the entry reappears
+- re-parses the result and verifies the entry count, contiguous key renumbering and every surviving
+  path before returning
+
+### Convenience
+
+Through 2.5.0 the app had exactly **one** keyboard shortcut and no context menus at all.
+
+- `F5` refresh, `Ctrl+F` focus search, `Esc` clear search, `Ctrl+1`–`Ctrl+7` jump to page,
+  `Ctrl+Shift+D` copy diagnostics, `Ctrl+L` toggle log.
+- Game rows: right-click for Launch / Open folder / Verify / Store page / Copy fields;
+  double-click opens the install folder; `Enter` launches.
+- Drive tiles filter the library to that drive when clicked.
+- **Copy diagnostics** puts version, Steam paths, every library with its status, the real drive list
+  and the recent log on the clipboard in one action.
 
 ---
 
