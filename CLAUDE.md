@@ -19,8 +19,8 @@ the app, the setup binary and the About card all read it from there).
 ```
 ...\Documents\Projects\SteamToolkit\
 ├── Source\           <- this repo
-├── Releases\         <- CURRENT version only (2.5.0)
-└── Older Versions\   <- v1.1.0\, v2.0.0\ — installer + portable + source zip each
+├── Releases\         <- CURRENT version only (2.6.0)
+└── Older Versions\   <- v1.1.0\, v2.0.0\, v2.5.0\ — installer + portable + source zip each
 ```
 
 **Release promotion rule:** `Releases\` holds only the current version. Before publishing a new one,
@@ -30,8 +30,11 @@ it overwrites `Releases\` in place.
 
 ## Current state
 
-- Branch `v2-theme-and-services`, version 2.5.0, **123 tests green**.
-- Tags: `v1.1.0` → `b53b2bb`, `v2.0.0` → `c574005`, `v2.5.0` → `e7a3836`.
+- Branch `v2-theme-and-services`, version 2.6.0, **136 tests green**.
+- Tags: `v1.1.0` → `b53b2bb`, `v2.0.0` → `c574005`, `v2.5.0` → `2a9c0f5`, `v2.6.0` → `8eba5ea`.
+- **Always rebuild *after* the version-bump commit.** The binary's `ProductVersion` embeds the
+  commit that was HEAD at build time, so publishing before committing stamps it with the parent —
+  2.5.0 shipped claiming a commit that predated its own crash fix.
 - Git identity is set **locally in this repo** (`the repository owner`). There is no global
   git config on this machine, so commits will fail anywhere else without `-c user.name=…`.
 - The user installs builds themselves; their installed copy may lag behind `Releases\`.
@@ -108,7 +111,8 @@ changing the test.
 | **Clear held animations on completion.** | `BeginAnimation(prop, null)` when a `GridLengthAnimation` finishes. A held animation outranks local values forever, which leaves the activity-log `GridSplitter` dead. |
 | **`Border` does not clip children to its `CornerRadius`.** | Square segments poke out of rounded storage bars. Wrap in a `Border.OpacityMask` or clip explicitly. |
 | **Win11 rounded corners come from `DwmSetWindowAttribute(33, DWMWCP_ROUND)`.** | `WindowChrome.CornerRadius` does nothing under a custom title bar. |
-| **`DynamicResource` for anything theme-swappable.** | `StaticResource` snapshots the dark palette and never updates. |
+| **`DynamicResource` for anything theme-swappable.** | `StaticResource` snapshots the dark palette and never updates. In code, the equivalent is `SetResourceReference` — `ActivityLogPresenter` needs it or an old log keeps the previous theme's colours. |
+| **`TextBlock` cannot select text.** There is no property for it. | Use `SelectableTextStyle` (a read-only `TextBox`). Its one cost is no `TextTrimming`, so anywhere an ellipsis matters keep the `TextBlock` and offer copy another way. |
 
 Motion tokens live in `Themes/Tokens.xaml` (`Duration*`). Type scale is seven sizes, whole pixels
 only (`FontSizeStat/Display/Title/Body/Secondary/Caption`); button heights are
