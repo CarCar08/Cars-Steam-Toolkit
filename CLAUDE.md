@@ -170,6 +170,8 @@ look off-centre.
   `SetForegroundWindow` at all — focusing a window whose default control is an action button once
   appeared to restart a live Steam mid-capture.
 
+- **Screenshots in `docs/images` must not show real Steam account names.** The Dashboard and Accounts pages do; replace them with placeholders before committing a capture.
+
 ## Open threads
 
 A custom icon PNG (1024×1024, transparent) can be fed through `tools\generate-icon.ps1` →

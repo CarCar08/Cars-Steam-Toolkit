@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # No extra switches after --project: the test harness reads unrecognised arguments as a
+      # test-name filter and would quietly select zero tests while still exiting 0.
+      - name: Test
+        run: dotnet run --project SteamToolkit.Tests\SteamToolkit.Tests.csproj -c Release
+
+      - name: Build the app
+        run: dotnet build SteamToolkit\SteamToolkit.csproj -c Release

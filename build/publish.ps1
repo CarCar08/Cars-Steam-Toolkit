@@ -197,8 +197,7 @@ UNINSTALLING
 
 SAFETY NOTES
 
-  - Your games are never deleted by this app. Uninstalling a game hands off
-    to Steam's own confirmation prompt.
+  - Your games are never deleted by this app.
   - Leftover folders removed by Disk Cleanup go to the Recycle Bin, so
     anything removed by mistake can be restored.
   - Account switching changes only which saved account Steam signs in as.
