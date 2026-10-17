@@ -11,9 +11,8 @@
     here uses double-quoted strings and Join-Path, and arguments are passed as arrays, because a
     PowerShell single-quoted string cannot contain a bare apostrophe.
 
-    ARCHIVE POLICY: -OutputDir ("..\Releases") holds ONLY the current version. Before shipping a new
-    version, move the outgoing release to "..\Older Versions\v<old>\" and export its source with
-    `git archive --format=zip -o source-v<old>.zip v<old>`. This script does not do that for you.
+    OUTPUT: -OutputDir (default "Releases" at the repo root, gitignored) is overwritten in place.
+    To ship a version, tag it and attach the Setup exe and Portable zip to a GitHub Release.
 
         pwsh -File build\publish.ps1
         pwsh -File build\publish.ps1 -SkipTests

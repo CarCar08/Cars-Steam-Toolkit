@@ -79,15 +79,17 @@ The naming convention tells you which is which:
 | 1.1.0 | `v1.1.0` | Original release |
 | 2.0.0 | `v2.0.0` | Full UI revamp, light mode fixed, service layer rewritten |
 | 2.5.0 | `v2.5.0` | Design-system sweep, library filters, force-kill process control |
+| 2.6.0 | `v2.6.0` | Selectable text everywhere, stale Steam library removal, keyboard shortcuts and context menus |
 
 Every version is retrievable as complete source:
 
 ```powershell
-git checkout v1.1.0        # or v2.0.0, v2.5.0
+git checkout v1.1.0        # or v2.0.0, v2.5.0, v2.6.0
 ```
 
-Compiled installers and standalone source snapshots for each version live in `..\Older Versions\`;
-the current release is in `..\Releases\`. See [CHANGELOG.md](CHANGELOG.md).
+Compiled installers and portable builds for every version are attached to the
+[GitHub Releases](../../releases), with checksums in [RELEASES.md](RELEASES.md). See
+[CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## Contributing notes
 

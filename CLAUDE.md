@@ -3,41 +3,31 @@
 A .NET 8 WPF desktop app for managing a local Steam install: process control, games library,
 disk reclamation, config backups, account switching and per-game launch options.
 
-Current version **2.5.0** (`VersionPrefix` in `Directory.Build.props` — the single source of truth;
+Current version **2.6.0** (`VersionPrefix` in `Directory.Build.props` — the single source of truth;
 the app, the setup binary and the About card all read it from there).
 
-> **Start sessions from this directory.** This file only auto-loads when the working directory is
-> the repo:
-> ```
-> cd "...\Documents\Projects\SteamToolkit\Source" && claude
-> ```
-> Launching from a parent folder means none of what follows is loaded. That has already happened
-> once and cost a session.
+> This file is a working guide for contributors and AI coding assistants. It records the
+> engineering constraints that are not obvious from the code. Start sessions from the repository
+> root so it loads automatically.
 
-## Where things live
+## Releases
 
-```
-...\Documents\Projects\SteamToolkit\
-├── Source\           <- this repo
-├── Releases\         <- CURRENT version only (2.6.0)
-└── Older Versions\   <- v1.1.0\, v2.0.0\, v2.5.0\ — installer + portable + source zip each
-```
+Compiled builds are **not committed**. Every version is a [GitHub Release](../../releases) with a
+Setup installer, a Portable zip and SHA-256 checksums; see [RELEASES.md](RELEASES.md). `publish.ps1`
+writes to a gitignored `Releases\` folder at the repo root.
 
-**Release promotion rule:** `Releases\` holds only the current version. Before publishing a new one,
-move the outgoing release to `Older Versions\v<old>\` and export its source with
-`git archive --format=zip -o source-v<old>.zip v<old>`. `publish.ps1` does *not* do this for you —
-it overwrites `Releases\` in place.
+**Release procedure:** bump `VersionPrefix`, update `CHANGELOG.md`, commit, then publish, tag
+`vX.Y.Z`, and attach the build to a GitHub Release.
+
+- **Always publish *after* the version-bump commit.** The binary's `ProductVersion` embeds the
+  commit that was HEAD at build time, so publishing before committing stamps it with the parent —
+  2.5.0 once shipped claiming a commit that predated its own crash fix.
+- Build stamps on 2.0.0–2.6.0 refer to commit hashes from before this repository was published;
+  the tags are authoritative. The mapping is in [RELEASES.md](RELEASES.md).
 
 ## Current state
 
-- Branch `v2-theme-and-services`, version 2.6.0, **136 tests green**.
-- Tags: `v1.1.0` → `b53b2bb`, `v2.0.0` → `c574005`, `v2.5.0` → `2a9c0f5`, `v2.6.0` → `8eba5ea`.
-- **Always rebuild *after* the version-bump commit.** The binary's `ProductVersion` embeds the
-  commit that was HEAD at build time, so publishing before committing stamps it with the parent —
-  2.5.0 shipped claiming a commit that predated its own crash fix.
-- Git identity is set **locally in this repo** (`the repository owner`). There is no global
-  git config on this machine, so commits will fail anywhere else without `-c user.name=…`.
-- The user installs builds themselves; their installed copy may lag behind `Releases\`.
+- Version 2.6.0, **136 tests green**. Tags `v1.1.0`, `v2.0.0`, `v2.5.0`, `v2.6.0`.
 - Deliberately not done: no live update check, no scheduled cache clearing, `InteractiveCardStyle`
   is defined but unused, `SharedSizeGroup` card alignment was planned and never applied.
 
@@ -165,12 +155,10 @@ look off-centre.
 
 ## Working constraints
 
-- **Never install or update anything on this PC.** Don't run the setup binary. Build and publish
-  only.
 - **Never trigger a Steam-affecting action without asking** — stop/start/restart, cache clearing,
-  config restore. The user's real Steam is on this machine.
-- To verify UI, run the portable build from `publish\app\` (it writes only to `.\Data`), not the
-  installed copy.
+  config restore. Contributors run this against their real Steam install.
+- To verify UI, run the portable build from `publish\app\` (it writes only to `.\Data`) rather than
+  an installed copy.
 - `tools\capture-ui.ps1` screenshots a running window via `PrintWindow` with `PW_RENDERFULLCONTENT`.
   Looking at a capture has caught more real bugs here than reasoning about the XAML has — use it.
 
@@ -180,15 +168,9 @@ look off-centre.
 
   It uses `ShowWindow(hwnd, SW_SHOWNOACTIVATE)` deliberately and does not import
   `SetForegroundWindow` at all — focusing a window whose default control is an action button once
-  appeared to restart the user's Steam mid-capture.
+  appeared to restart a live Steam mid-capture.
 
 ## Open threads
 
-The user may supply a custom icon PNG (1024×1024, transparent) to feed through
-`tools\generate-icon.ps1` → `SteamToolkit\Assets\app.ico`.
-
-They intend to set up FreeFileSync/RealTimeSync to mirror `…\Projects\` into iCloud. **Do not move
-this repo into an iCloud-synced folder** — `...\iCloudDrive` carries a `ReparsePoint`
-attribute, meaning on-demand eviction is live. iCloud can dehydrate a `.git` object or a `bin\` DLL
-mid-build, and it resolves conflicts by duplicating files, which corrupts repos. Syncing a copy
-outward is fine; working inside the synced folder is not.
+A custom icon PNG (1024×1024, transparent) can be fed through `tools\generate-icon.ps1` →
+`SteamToolkit\Assets\app.ico`.

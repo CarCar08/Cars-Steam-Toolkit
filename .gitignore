@@ -13,3 +13,7 @@ artifacts/
 *.user
 *.suo
 .vs/
+
+# Local build deliverables - published as GitHub Releases instead
+Releases/
+Older Versions/
