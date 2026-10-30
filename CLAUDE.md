@@ -1,9 +1,9 @@
 # Car's Steam Toolkit
 
-A .NET 8 WPF desktop app for managing a local Steam install: process control, games library,
+A .NET 10 WPF desktop app for managing a local Steam install: process control, games library,
 disk reclamation, config backups, account switching and per-game launch options.
 
-Current version **2.6.0** (`VersionPrefix` in `Directory.Build.props` — the single source of truth;
+Current version **2.7.0** (`VersionPrefix` in `Directory.Build.props` — the single source of truth;
 the app, the setup binary and the About card all read it from there).
 
 > This file is a working guide for contributors and AI coding assistants. It records the
@@ -27,14 +27,14 @@ writes to a gitignored `Releases\` folder at the repo root.
 
 ## Current state
 
-- Version 2.6.0, **136 tests green**. Tags `v1.1.0`, `v2.0.0`, `v2.5.0`, `v2.6.0`.
+- Version 2.7.0 (not yet released), **153 tests**. Tags `v1.1.0`, `v2.0.0`, `v2.5.0`, `v2.6.0`.
 - Deliberately not done: no live update check, no scheduled cache clearing, `InteractiveCardStyle`
   is defined but unused, `SharedSizeGroup` card alignment was planned and never applied.
 
 ## Commands
 
 ```powershell
-# Run the full test suite (~123 tests, all must pass)
+# Run the full test suite (153 tests, all must pass)
 dotnet run --project SteamToolkit.Tests\SteamToolkit.Tests.csproj -c Debug
 
 # Build + package the release deliverables
@@ -44,9 +44,10 @@ pwsh -File build\publish.ps1
 pwsh -File build\publish.ps1 -SkipTests -NoIcon
 ```
 
-**Trap:** do not append switches after `--project` on the test command. The harness treats any
-unrecognised argument as a test-name filter, so `-v n` or `--no-build` silently selects zero
-tests and still exits 0. Pass a bare fixture or test name to filter deliberately.
+Arguments that reach the harness are test-name filters (substring of `Fixture.Method`). Anything
+starting with `-` is refused with exit 2, because a stray `-v` used to run only the tests whose
+names happened to contain it and still pass. A filtered run prints how many of the total it ran;
+no match exits 1. Pass a bare fixture or test name to filter deliberately.
 
 `publish.ps1` writes to `..\Releases\` — `Car's Steam Toolkit Setup.exe`,
 `Portable\Car's Steam Toolkit.exe`, `README.txt`, `checksums.txt`. See the promotion rule above
@@ -117,7 +118,8 @@ look off-centre.
   reflective type resolution. Deliberately absent from `publish.ps1`.
 - **`InvariantGlobalization` must stay unset.** WPF's text stack crashes at startup without ICU.
   Culture-sensitive output (CSV, settings, registry) passes `InvariantCulture` explicitly instead.
-- **`System.Threading.Lock` is .NET 9.** Use `object` for lock targets.
+- **Lock targets are `object`.** `System.Threading.Lock` exists since the move to .NET 10, but the
+  codebase predates it; don't mix the two.
 - **The output path contains an apostrophe** (`Car's Steam Toolkit`). A PowerShell single-quoted
   string cannot hold it. Every path in `build\` uses double quotes and `Join-Path`, and arguments go
   through arrays.
@@ -135,6 +137,13 @@ look off-centre.
   handles both; don't assume.
 - **`localconfig.vdf` is spliced by byte range**, never rewritten. `SourceSpan` on the parsed node
   gives the exact offsets. Steam must be closed first or it overwrites the file on exit.
+- **Any edit that needs Steam closed goes through `BackupService.RunWithSteamClosedAsync`**: close
+  Steam, back up, edit, start Steam once. `CreateAsync` starts Steam again right after the copy, so
+  calling it before an edit is the 2.6.0 bug: the edit then refused ("close Steam first") after a
+  pointless restart, and Restore closed Steam a second time while it was still starting.
+- **Directory walks skip reparse points.** Junctions and symbolic links inside a cache point at data
+  somewhere else (and can loop). `DiskReclamationService` reports them and leaves them alone; a
+  cleanup target that is itself a link is still cleared.
 - Settings deserialization needs `JsonStringEnumConverter` — without it `"Theme": "Light"` fails and
   the settings file is silently quarantined. `SchemaVersion` defaults to `0`, not
   `CurrentSchemaVersion`, or V1 files look already-migrated.
@@ -173,6 +182,13 @@ look off-centre.
 - **Screenshots in `docs/images` must not show real Steam account names.** The Dashboard and Accounts pages do; replace them with placeholders before committing a capture.
 
 ## Open threads
+
+- **Kill order needs a measurement before it changes.** The children-first rationale ("so nothing
+  respawns a parent") looks inverted: `steam.exe` is what respawns `steamwebhelper` (Restart Web
+  Helper relies on it), so killing helpers first, with a 3 s wait per process, gives Steam time to
+  respawn them. Time a Restart parent-first against children-first on a real install.
+- **`steamservice` counts as "Steam still running".** If Steam Client Service is running as SYSTEM,
+  the unelevated kill fails and Restart gives up after 5 s. Check whether it is ever up at Stop time.
 
 A custom icon PNG (1024×1024, transparent) can be fed through `tools\generate-icon.ps1` →
 `SteamToolkit\Assets\app.ico`.

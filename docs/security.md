@@ -35,13 +35,13 @@ Every row below is something you must **ask for** by pressing a button. Nothing 
 |---|---|---|
 | **Stop / Start / Restart Steam** | Ends processes named `steamwebhelper`, `GameOverlayUI`, `steamerrorreporter` (and `64`), `steamservice` and `steam` (children first), then waits for them to exit before starting Steam. | Only those exact names. A configuration backup is taken first (default on). Restart waits for the processes to be gone, up to 5 seconds. |
 | **Restart Web Helper** | Ends only `steamwebhelper` (Steam restarts it). | Does not close Steam or any game. |
-| **Disk Cleanup › Clear selected** | Deletes the contents of the ticked cache folders under your Steam directories: browser cache, HTTP cache, logs, crash dumps, depot cache, shader caches, partial downloads. | Sizes are measured and shown first; partial downloads (which discard in-progress downloads) are marked **CAUTION** and unticked by default; Steam is closed first and restarted after; backup first. |
+| **Disk Cleanup › Clear selected** | Deletes the contents of the ticked cache folders under your Steam directories: browser cache, HTTP cache, logs, crash dumps, depot cache, shader caches, partial downloads. | Sizes are measured and shown first; partial downloads (which discard in-progress downloads) are marked **CAUTION** and unticked by default; Steam is closed first and restarted after; backup first; folders inside a cache that link somewhere else (junctions, symbolic links) are left alone and reported. |
 | **Disk Cleanup › leftover folders** | Moves folders in your libraries that no installed game claims to the **Recycle Bin**. | Recoverable. Nothing is permanently deleted. |
-| **Switch account** | Sets `AutoLoginUser` in the registry and the `MostRecent` flag in `loginusers.vdf`. | Refuses while Steam runs. Backup first. Passwords and Steam Guard files are never touched. |
-| **Edit launch options** | Replaces **one value** in the game's entry in `localconfig.vdf`. | Refuses while Steam runs. Backup first. Done by byte-range splice: nothing outside that value can change. |
+| **Switch account** | Sets the `MostRecent` flag in `loginusers.vdf`, then `AutoLoginUser` in the registry (the file is put back if the registry write fails). | Closes Steam first if it runs and starts it again after. Backup first. Passwords and Steam Guard files are never touched. |
+| **Edit launch options** | Replaces **one value** in the game's entry in `localconfig.vdf`. | Closes Steam first if it runs and starts it again after. Backup first. Done by byte-range splice: nothing outside that value can change. |
 | **Remove a library entry** | Removes one block from **both** copies of `libraryfolders.vdf` and renumbers the rest. | See below. |
-| **Restore a backup** | Overwrites Steam's configuration files with the backup's. | Confirmation first; a safety backup of the current state is taken first. |
-| **Full Repair** | Stop, back up, clear caches, start, verify. | Each step reports its own result. |
+| **Restore a backup** | Overwrites Steam's configuration files with the backup's. Only files listed in the backup's manifest, with matching checksums, are written. | Confirmation first; a safety backup of the current state (same files) is taken first; Steam is closed once and started again once. |
+| **Full Repair** | Stop, back up, clear caches, start Steam with verification. | Each step reports its own result. |
 | **Start with Windows** (Steam) / (this app) | Adds or removes a shortcut in your Startup folder. | Reversible from the same switch. |
 
 ### Editing Steam's files, safely
@@ -50,7 +50,7 @@ Every row below is something you must **ask for** by pressing a button. Nothing 
 
 For every edit to a Steam file:
 
-1. **Steam must be closed.** Steam rewrites these files on exit and would silently undo the change.
+1. **Steam must be closed.** Steam rewrites these files on exit and would silently undo the change. If it is running when you ask for a change, the app closes it, and starts it again only after the edit is written.
 2. **A backup is taken first**, and the edit **aborts if the backup fails.**
 3. The new content is **re-parsed and checked** against what was intended (entry count, key numbering, every surviving value) **before it is reported as a success.**
 4. When Steam keeps duplicate copies (`libraryfolders.vdf` exists in both `config\` and `steamapps\`), **every copy is rewritten in memory first**, so a failure partway cannot leave the two out of step.

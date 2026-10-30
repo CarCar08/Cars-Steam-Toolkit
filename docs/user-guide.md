@@ -85,7 +85,7 @@ Each row has buttons for **Launch**, **Open folder**, **Verify files** and **Sto
 | **Store page** | Opens the game's page in Steam. |
 | **Copy name / install path / size / App ID** | Right-click menu. **Ctrl+C** copies the selected rows with their headers. |
 
-**Launch options.** Select a game and a bar appears above the list with **Edit launch options**. Steam must be **closed** to save, because it rewrites its settings on exit; a backup is taken automatically first, and only that one value in Steam's file is changed.
+**Launch options.** Select a game and a bar appears above the list with **Edit launch options**. Steam rewrites its settings on exit, so if it is running, saving **closes it first and starts it again** afterwards; a backup is taken automatically first, and only that one value in Steam's file is changed.
 
 The app **never deletes a game**. To uninstall one, use Steam itself.
 
@@ -128,7 +128,7 @@ Press **Scan for leftovers** to find folders in your libraries that **no install
 
 > **Low disk space warning.** When the drive Steam is installed on has less than a set amount free (2 GB by default; `LowDiskThresholdGb` in `settings.json`), a banner at the top of this page says so, because repairs may need to re-download files.
 ### Repair
-- **Full Repair**: closes Steam, backs up your configuration, clears its caches, starts Steam again and then verifies its files. Each step reports its own result, so you can see which one failed if something does.
+- **Full Repair**: closes Steam, backs up your configuration, clears its caches, then starts Steam with its file verification. Each step reports its own result, so you can see which one failed if something does.
 - **Verify Steam's Files**: checks the **Steam client itself** for damage and repairs it. This is separate from verifying a single game, which is done from the Games page.
 - **Steam Servers**: shows whether the Steam **Store** and **Community** answer from *this computer*. It is a reachability check, not Valve's own status page, so it tells you whether *you* can reach Steam.
 
@@ -137,10 +137,9 @@ Lists **every library in Steam's own list**, with live status: how many games it
 
 **Why this exists:** when a drive's letter changes (or a drive is removed) Steam keeps the old entry forever and warns about it on every start, and Steam offers no way to drop it. If you see *"Library 'E:\SteamLibrary' is listed but not currently available"* in the log, this is where you fix it:
 
-1. Close Steam.
-2. Press **Remove entry** on the row marked *Not found on disk* and confirm.
+1. Press **Remove entry** on the row marked *Not found on disk* and confirm.
 
-The app then backs up Steam's configuration (and stops if that fails), removes the entry from **both** copies of `libraryfolders.vdf` (Steam keeps two and re-syncs them, so editing one is not enough), renumbers what remains, and **re-reads the files to verify the result**. It **refuses** while Steam is running and **refuses** if the folder actually exists on disk, so a drive that is merely unplugged is never treated as stale.
+If Steam is running, the app closes it first and starts it again when the edit is done. It backs up Steam's configuration (and stops if that fails), removes the entry from **both** copies of `libraryfolders.vdf` (Steam keeps two and re-syncs them, so editing one is not enough), renumbers what remains, and **re-reads the files to verify the result**. It **refuses** if the folder actually exists on disk, so a drive that is merely unplugged is never treated as stale.
 
 ### Configuration backups
 Backups hold Steam's **configuration and account list** (so they contain your saved account names: keep them private), never your games. Each records a **SHA-256 checksum for every file**.
@@ -149,7 +148,7 @@ Backups hold Steam's **configuration and account list** (so they contain your sa
 |---|---|
 | **Back up now** | Saves a manual backup. |
 | **Verify** | Re-checks every file against its checksum. |
-| **Restore** | Restores the selected backup after a confirmation; a safety backup of the *current* state is taken first, so a restore can itself be undone. |
+| **Restore** | Restores the selected backup after a confirmation; a safety backup of the *current* state is taken first (covering the same files the backup holds), so a restore can itself be undone. Only files the backup's manifest lists, with matching checksums, are written. Steam is closed once and started again once. |
 | **Delete** | Removes the selected backup. |
 | **Open folder** | Opens the backups folder. |
 
@@ -163,7 +162,7 @@ Manual backups are pruned beyond the retention count in your settings (10 by def
 
 Shows the accounts Steam has saved on this PC, most recent first, with the one it will sign in to next. Select one and press **Switch to selected account**. Steam signs in as that account the next time it starts, **without asking for a password**, provided that account chose *Remember my password* in Steam.
 
-- Steam **must be closed** because it rewrites its sign-in settings when it exits. If it is running, the page says so and offers **Close Steam**.
+- Steam rewrites its sign-in settings when it exits, so if it is running the app **closes it first**, makes the switch, and **starts it again** signed in as the new account. The confirmation says so before anything happens.
 - A configuration backup is taken first.
 - Only the **choice of which account signs in** is changed. **Passwords and Steam Guard files are never read or modified.**
 

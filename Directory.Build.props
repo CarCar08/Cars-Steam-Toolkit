@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>2.6.0</VersionPrefix>
+    <VersionPrefix>2.7.0</VersionPrefix>
     <Product>Car's Steam Toolkit</Product>
     <Company>Car</Company>
     <Authors>Car</Authors>
