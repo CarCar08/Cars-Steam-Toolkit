@@ -56,6 +56,15 @@ public sealed class HarnessTests
     }
 
     [Test]
+    public void Switch_shaped_arguments_are_refused_rather_than_used_as_filters()
+    {
+        Assert.True(TestRunner.LooksLikeSwitch("-v"));
+        Assert.True(TestRunner.LooksLikeSwitch("--no-build"));
+        Assert.False(TestRunner.LooksLikeSwitch("Vdf"));
+        Assert.False(TestRunner.LooksLikeSwitch("HarnessTests.Passing_assertions_do_not_throw"));
+    }
+
+    [Test]
     public void TempDirectory_creates_and_cleans_up()
     {
         string path;

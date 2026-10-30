@@ -22,6 +22,18 @@ public static class TestRunner
 {
     public static int Run(Assembly assembly, string[] filters)
     {
+        // A switch meant for dotnet (-v n, --no-build) that reaches the harness would otherwise be
+        // read as a name filter and quietly run only the tests whose names happen to contain it.
+        var switches = filters.Where(LooksLikeSwitch).ToList();
+        if (switches.Count > 0)
+        {
+            WriteLine(
+                $"Refusing to run: {string.Join(" ", switches)} looks like a command-line switch, but arguments that reach " +
+                "the test runner are test-name filters. Pass a bare fixture or test name to filter.",
+                ConsoleColor.Red);
+            return 2;
+        }
+
         var fixtures = DiscoverFixtures(assembly, filters);
         var results = new List<TestResult>();
 
@@ -30,6 +42,12 @@ public static class TestRunner
         {
             WriteLine("No tests matched the given filter.", ConsoleColor.Yellow);
             return 1;
+        }
+
+        if (filters.Length > 0)
+        {
+            var available = DiscoverFixtures(assembly, []).Sum(f => f.Tests.Count);
+            WriteLine($"Filtered by {string.Join(", ", filters)}: running {total} of {available} test(s).", ConsoleColor.Yellow);
         }
 
         WriteLine($"Running {total} test(s) in {fixtures.Count} fixture(s)...{Environment.NewLine}", ConsoleColor.Cyan);
@@ -177,6 +195,9 @@ public static class TestRunner
 
         return result;
     }
+
+    /// <summary>True for anything starting with a dash: no fixture or test name does.</summary>
+    public static bool LooksLikeSwitch(string argument) => argument.StartsWith('-');
 
     private static bool Matches(Type type, MethodInfo method, string[] filters)
     {
