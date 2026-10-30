@@ -134,56 +134,106 @@ public sealed class SteamAccountService
             return OpResult.Failure("Steam's saved-account file was not found.");
         }
 
+        // loginusers.vdf first, the registry second: if the file can't be written nothing has
+        // changed yet, and if the registry write fails the file is put back. Either way the two
+        // never disagree about who Steam signs in as.
+        var vdfResult = await Task.Run(() => UpdateMostRecentFlag(loginUsers, account.SteamId64)).ConfigureAwait(false);
+        if (!vdfResult.Ok) return vdfResult.AsUntyped();
+
         if (!_registry.WriteString(RegistryHive.CurrentUser, SteamRegistryKey, "AutoLoginUser", account.AccountName))
         {
-            return OpResult.Failure("Could not update Steam's auto-login setting in the registry.");
-        }
+            var original = vdfResult.Value ?? string.Empty;
+            var undo = await Task.Run(() => WriteVerified(loginUsers, original)).ConfigureAwait(false);
 
-        // Keep loginusers.vdf consistent with the registry: exactly one account may carry
-        // MostRecent, or Steam's own UI shows a different name to the one it signs in as.
-        var vdfResult = await Task.Run(() => UpdateMostRecentFlag(loginUsers, account.SteamId64)).ConfigureAwait(false);
-        if (!vdfResult.Ok) return vdfResult;
+            return OpResult.Failure(undo.Ok
+                ? "Could not update Steam's auto-login setting in the registry, so nothing was changed."
+                : $"Could not update Steam's auto-login setting in the registry, and putting back Steam's saved-account file failed too: {undo.Message}");
+        }
 
         return OpResult.Success(
             $"Switched to {account.DisplayName}. Steam will ask for a password or Steam Guard code if its saved sign-in for this account has expired.");
     }
 
-    private static OpResult UpdateMostRecentFlag(string loginUsersPath, string targetSteamId64)
+    /// <summary>
+    /// Returns <paramref name="text"/> (a <c>loginusers.vdf</c>) with exactly one account
+    /// carrying <c>MostRecent "1"</c>: the target. Values are spliced in place; the target gets the
+    /// key added if its entry has none, which older or hand-edited files can lack.
+    /// </summary>
+    public static OpResult<string> SetMostRecentInText(string text, string targetSteamId64)
+    {
+        var document = VdfParser.Parse(text);
+        var root = document.Root;
+        if (root is null) return OpResult<string>.Failure("Steam's saved-account file could not be read.");
+
+        var target = root.Get(targetSteamId64);
+        if (target is null || target.IsLeaf)
+        {
+            return OpResult<string>.Failure("That account is no longer in Steam's saved-account file.");
+        }
+
+        var edits = new List<(SourceSpan Span, string Replacement)>();
+
+        foreach (var user in root.Children)
+        {
+            if (user.IsLeaf) continue;
+
+            var wanted = string.Equals(user.Key, targetSteamId64, StringComparison.Ordinal) ? "1" : "0";
+            var flag = user.Get("MostRecent");
+
+            if (flag is { IsLeaf: true } && flag.Value != wanted)
+            {
+                edits.Add((flag.ValueSpan, $"\"{wanted}\""));
+            }
+        }
+
+        // Apply right-to-left so earlier spans stay valid as the text shifts.
+        foreach (var (span, replacement) in edits.OrderByDescending(e => e.Span.Start))
+        {
+            text = string.Concat(text.AsSpan(0, span.Start), replacement, text.AsSpan(span.End));
+        }
+
+        if (target.Get("MostRecent") is null)
+        {
+            var added = VdfWriter.SetValue(VdfParser.Parse(text), [root.Key, target.Key, "MostRecent"], "1");
+            if (!added.Ok) return added;
+            text = added.Value!;
+        }
+
+        return OpResult<string>.Success(text, "Updated Steam's saved-account file.");
+    }
+
+    /// <summary>Rewrites <c>loginusers.vdf</c>, returning the original text so the caller can undo.</summary>
+    private static OpResult<string> UpdateMostRecentFlag(string loginUsersPath, string targetSteamId64)
     {
         try
         {
-            var document = VdfParser.ParseFile(loginUsersPath);
-            var root = document.Root;
-            if (root is null) return OpResult.Failure("Steam's saved-account file could not be read.");
+            var original = File.ReadAllText(loginUsersPath);
 
-            var text = document.SourceText;
-            var edits = new List<(SourceSpan Span, string Replacement)>();
+            var updated = SetMostRecentInText(original, targetSteamId64);
+            if (!updated.Ok) return updated;
 
-            foreach (var user in root.Children)
+            if (string.Equals(updated.Value, original, StringComparison.Ordinal))
             {
-                if (user.IsLeaf) continue;
-
-                var wanted = string.Equals(user.Key, targetSteamId64, StringComparison.Ordinal) ? "1" : "0";
-                var flag = user.Get("MostRecent");
-
-                if (flag is { IsLeaf: true } && flag.Value != wanted)
-                {
-                    edits.Add((flag.ValueSpan, $"\"{wanted}\""));
-                }
+                return OpResult<string>.Success(original, "Steam's saved-account file already matched.");
             }
 
-            if (edits.Count == 0) return OpResult.Success("Steam's saved-account file already matched.");
+            var write = WriteVerified(loginUsersPath, updated.Value!);
+            return write.Ok ? OpResult<string>.Success(original, write.Message) : OpResult<string>.Failure(write.Message);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or VdfParseException)
+        {
+            return OpResult<string>.FromException(ex, "Could not update Steam's saved-account file");
+        }
+    }
 
-            // Apply right-to-left so earlier spans stay valid as the text shifts.
-            foreach (var (span, replacement) in edits.OrderByDescending(e => e.Span.Start))
-            {
-                text = string.Concat(text.AsSpan(0, span.Start), replacement, text.AsSpan(span.End));
-            }
-
+    /// <summary>Writes beside the file, confirms the result still parses, then swaps it in.</summary>
+    private static OpResult WriteVerified(string loginUsersPath, string text)
+    {
+        try
+        {
             var temp = loginUsersPath + ".tmp";
             File.WriteAllText(temp, text);
 
-            // Confirm the rewrite still parses before letting it replace the real file.
             if (VdfParser.TryParseFile(temp, out var error) is null)
             {
                 File.Delete(temp);
@@ -193,7 +243,7 @@ public sealed class SteamAccountService
             File.Replace(temp, loginUsersPath, destinationBackupFileName: null, ignoreMetadataErrors: true);
             return OpResult.Success("Updated Steam's saved-account file.");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or VdfParseException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return OpResult.FromException(ex, "Could not update Steam's saved-account file");
         }
