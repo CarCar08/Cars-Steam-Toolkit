@@ -185,6 +185,8 @@ look off-centre.
 
 ## Open threads
 
+- **2026-10-30 bug audit:** 16 findings still open in [docs/dev/audit-2026-10-30.md](docs/dev/audit-2026-10-30.md)
+  (what's fixed and the recommended order are at its top).
 - **Kill order needs a measurement before it changes.** The children-first rationale ("so nothing
   respawns a parent") looks inverted: `steam.exe` is what respawns `steamwebhelper` (Restart Web
   Helper relies on it), so killing helpers first, with a 3 s wait per process, gives Steam time to
