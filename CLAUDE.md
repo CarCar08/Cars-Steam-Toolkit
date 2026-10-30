@@ -164,6 +164,8 @@ look off-centre.
 
 ## Working constraints
 
+- **End every reply that leaves the owner something to do with a "Suggested next steps" section** (a short list at the
+  very bottom: what to check, run or decide, in order). The owner asked for this on 2026-10-30.
 - **Never trigger a Steam-affecting action without asking** — stop/start/restart, cache clearing,
   config restore. Contributors run this against their real Steam install.
 - To verify UI, run the portable build from `publish\app\` (it writes only to `.\Data`) rather than
