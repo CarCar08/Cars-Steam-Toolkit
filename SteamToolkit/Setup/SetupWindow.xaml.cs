@@ -160,7 +160,7 @@ public partial class SetupWindow : Window
 
         try
         {
-            var exe = Path.Combine(InstallDirBox.Text.Trim(), SetupService.ExeName);
+            var exe = Path.Combine(SetupService.NormalizeInstallDir(InstallDirBox.Text.Trim()), SetupService.ExeName);
             if (File.Exists(exe))
             {
                 Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });

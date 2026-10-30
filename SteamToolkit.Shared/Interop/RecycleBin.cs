@@ -18,8 +18,14 @@ public static class RecycleBin
     private const ushort FOF_NOCONFIRMATION = 0x0010;
     private const ushort FOF_ALLOWUNDO = 0x0040;
     private const ushort FOF_NOERRORUI = 0x0400;
+    private const ushort FOF_WANTNUKEWARNING = 0x4000;
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
+    /// <summary>
+    /// Natural alignment, which is what shellapi.h uses on 64-bit Windows; it packs this struct to 1 byte only on 32-bit.
+    /// Up to 2.6.0 it was declared with Pack = 1 in a 64-bit app, so Windows read pFrom and fFlags from the wrong offsets.
+    /// The app ships as win-x64 only.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct SHFILEOPSTRUCT
     {
         public IntPtr hwnd;
@@ -52,7 +58,9 @@ public static class RecycleBin
         {
             wFunc = FO_DELETE,
             pFrom = path + '\0' + '\0',
-            fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
+            // WANTNUKEWARNING: a folder too big for the Recycle Bin (game folders often are), or on a drive without one, would
+            // otherwise be deleted for good while the log says it can be restored. With it, Windows asks first.
+            fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING
         };
 
         var result = SHFileOperation(ref operation);
