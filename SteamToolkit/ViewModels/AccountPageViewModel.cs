@@ -74,12 +74,15 @@ public sealed class AccountPageViewModel : PageViewModelBase
     public bool IsSteamRunning
     {
         get => _isSteamRunning;
-        private set => SetProperty(ref _isSteamRunning, value);
+        private set
+        {
+            if (SetProperty(ref _isSteamRunning, value)) OnPropertyChanged(nameof(SwitchConfirmMessage));
+        }
     }
 
     public string SwitchConfirmMessage => SelectedAccount is null
         ? string.Empty
-        : $"Set Steam to sign in as {SelectedAccount.DisplayName}? Steam will ask for a password or Steam Guard code if its saved sign-in for that account has expired.";
+        : $"Set Steam to sign in as {SelectedAccount.DisplayName}?{(IsSteamRunning ? " Steam will close and start again." : string.Empty)} Steam will ask for a password or Steam Guard code if its saved sign-in for that account has expired.";
 
     public AsyncRelayCommand RefreshCommand { get; }
     public RelayCommand RequestSwitchCommand { get; }
@@ -127,20 +130,23 @@ public sealed class AccountPageViewModel : PageViewModelBase
 
         IsConfirmingSwitch = false;
 
-        await RunAsync($"Switching to {account.DisplayName}", async () =>
+        await RunAsync($"Switching to {account.DisplayName}", () =>
         {
-            // Always take a safety backup: this writes to loginusers.vdf and the registry.
-            var backup = await Services.Backups.CreateAsync(
-                BackupKind.PreAccountSwitch, BackupScope.ConfigOnly, Services.AppInfo.Version).ConfigureAwait(true);
-
-            if (!backup.Ok)
+            var progress = new Progress<string>(m =>
             {
-                return OpResult.Failure($"Refusing to switch because the safety backup failed: {backup.Message}");
-            }
+                BusyMessage = m;
+                Log.Detail(m);
+            });
 
-            Log.Info($"Safety backup saved as {backup.Value!.FileName}.");
-
-            return await Services.Accounts.SwitchToAsync(account).ConfigureAwait(true);
+            // Always take a safety backup: this writes to loginusers.vdf and the registry. Steam
+            // stays closed until the switch is written, then starts again signed in as the new account.
+            return Services.Backups.RunWithSteamClosedAsync(
+                BackupKind.PreAccountSwitch,
+                BackupScope.ConfigOnly,
+                Services.AppInfo.Version,
+                _ => Services.Accounts.SwitchToAsync(account),
+                Services.CurrentSettings.CustomLaunchArguments,
+                progress);
         }).ConfigureAwait(true);
 
         await LoadAsync().ConfigureAwait(true);

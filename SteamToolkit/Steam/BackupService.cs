@@ -65,7 +65,12 @@ public sealed record BackupVerifyResult(bool Ok, string Message, IReadOnlyList<s
 /// <item>A restore takes its own backup first; V1's restore was unconditional and unundoable.</item>
 /// <item>An archive is never created when there is nothing to put in it. V1 produced a valid but
 /// empty zip, reported success, and restoring it did nothing.</item>
-/// <item>Extraction is guarded against path traversal now that entries carry subdirectories.</item>
+/// <item>Extraction is guarded against path traversal now that entries carry subdirectories,
+/// and writes only the files the manifest lists, after re-checking each one's checksum.</item>
+/// <item>A backup that guards an edit leaves Steam closed until the edit is done
+/// (<see cref="RunWithSteamClosedAsync"/>). Restarting Steam straight after the backup made the
+/// edit that followed either refuse ("close Steam first") or land on a live Steam that would
+/// overwrite it on exit.</item>
 /// </list>
 /// </summary>
 public sealed class BackupService
@@ -75,10 +80,10 @@ public sealed class BackupService
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     private readonly ISteamPathProvider _paths;
-    private readonly SteamSessionService _session;
+    private readonly ISteamSession _session;
     private readonly AppPaths _appPaths;
 
-    public BackupService(ISteamPathProvider paths, SteamSessionService session, AppPaths appPaths)
+    public BackupService(ISteamPathProvider paths, ISteamSession session, AppPaths appPaths)
     {
         _paths = paths;
         _session = session;
@@ -115,6 +120,11 @@ public sealed class BackupService
         return records.OrderByDescending(r => r.CreatedUtc).ToList();
     });
 
+    /// <summary>
+    /// Takes a backup on its own, closing Steam for the copy and starting it again afterwards.
+    /// When the backup guards a change to Steam's files, use <see cref="RunWithSteamClosedAsync"/>
+    /// instead so Steam stays closed until the change is made.
+    /// </summary>
     public async Task<OpResult<BackupRecord>> CreateAsync(
         BackupKind kind,
         BackupScope scope,
@@ -171,8 +181,14 @@ public sealed class BackupService
 
         Directory.CreateDirectory(BackupDirectory);
 
-        var fileName = $"SteamConfig_{DateTime.Now:yyyyMMdd_HHmmss}_{kind}.zip";
-        var archivePath = Path.Combine(BackupDirectory, fileName);
+        // Two backups of the same kind in one second would share a name, and the second one's
+        // "file exists" failure then deleted the first in the catch below.
+        var stem = $"SteamConfig_{DateTime.Now:yyyyMMdd_HHmmss}_{kind}";
+        var archivePath = Path.Combine(BackupDirectory, stem + ".zip");
+        for (var n = 2; File.Exists(archivePath); n++)
+        {
+            archivePath = Path.Combine(BackupDirectory, $"{stem}_{n}.zip");
+        }
 
         var manifest = new BackupManifest
         {
@@ -256,7 +272,7 @@ public sealed class BackupService
                 }
 
                 using var entryStream = entry.Open();
-                var actual = Convert.ToHexString(SHA256.HashData(ReadAll(entryStream))).ToLowerInvariant();
+                var actual = Sha256Hex(ReadAll(entryStream));
 
                 if (!string.Equals(actual, expected.Sha256, StringComparison.OrdinalIgnoreCase))
                 {
@@ -275,13 +291,74 @@ public sealed class BackupService
     });
 
     /// <summary>
+    /// Closes Steam if it is running, takes a safety backup, runs <paramref name="edit"/> while
+    /// Steam is still closed, then starts Steam again once if it had been running.
+    /// <para>The edit only runs when the backup succeeded, and Steam is started again whether the
+    /// edit succeeded or not.</para>
+    /// </summary>
+    public async Task<OpResult> RunWithSteamClosedAsync(
+        BackupKind kind,
+        BackupScope scope,
+        string appVersion,
+        Func<BackupRecord, Task<OpResult>> edit,
+        string restartArguments = "",
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var paths = _paths.Current;
+        if (!paths.IsInstalled || paths.ConfigDir is null)
+        {
+            return OpResult.Failure("Steam was not found, so nothing was changed.");
+        }
+
+        var wasRunning = _session.GetStatus().IsRunning;
+        if (wasRunning)
+        {
+            progress?.Report("Closing Steam...");
+            var stop = await _session.StopAsync().ConfigureAwait(false);
+            if (!stop.Ok) return OpResult.Failure($"Could not close Steam, so nothing was changed: {stop.Message}");
+        }
+
+        var result = OpResult.Failure("Nothing was changed.");
+        try
+        {
+            progress?.Report("Taking a safety backup...");
+            var backup = await Task.Run(() => CreateArchive(paths, kind, scope, appVersion, progress, cancellationToken), cancellationToken)
+                .ConfigureAwait(false);
+
+            if (backup.Ok)
+            {
+                progress?.Report($"Safety backup saved as {backup.Value!.FileName}.");
+                result = await edit(backup.Value!).ConfigureAwait(false);
+            }
+            else
+            {
+                result = OpResult.Failure($"The safety backup failed, so nothing was changed: {backup.Message}");
+            }
+        }
+        finally
+        {
+            // In a finally so an exception from the edit can't leave Steam closed.
+            if (wasRunning)
+            {
+                progress?.Report("Starting Steam again...");
+                var start = await _session.StartAsync(restartArguments).ConfigureAwait(false);
+                if (!start.Ok) result = OpResult.Failure($"{result.Message} Steam did not start again: {start.Message}");
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Restores a backup over the live configuration, taking a safety backup of the current
-    /// state first so a restore is itself undoable.
+    /// state first so a restore is itself undoable. Steam is closed once and started again once.
     /// </summary>
     public async Task<OpResult> RestoreAsync(
         BackupRecord record,
         string appVersion,
         IProgress<string>? progress = null,
+        string restartArguments = "",
         CancellationToken cancellationToken = default)
     {
         var paths = _paths.Current;
@@ -294,36 +371,19 @@ public sealed class BackupService
         var verify = await VerifyAsync(record).ConfigureAwait(false);
         if (!verify.Ok) return OpResult.Failure($"Refusing to restore: {verify.Message}");
 
-        progress?.Report("Taking a safety backup of your current configuration...");
-        var safety = await CreateAsync(BackupKind.PreRestore, BackupScope.ConfigOnly, appVersion, progress, cancellationToken)
-            .ConfigureAwait(false);
+        // The safety copy covers everything the restore can overwrite: a backup that includes
+        // per-user configs gets a safety copy that includes them too.
+        var scope = Enum.TryParse<BackupScope>(record.Manifest?.Scope, out var parsed) ? parsed : BackupScope.ConfigOnly;
+        string installDir = paths.InstallDir;
 
-        if (!safety.Ok)
-        {
-            return OpResult.Failure($"Refusing to restore because the safety backup failed: {safety.Message}");
-        }
-
-        var wasRunning = _session.GetStatus().IsRunning;
-        if (wasRunning)
-        {
-            progress?.Report("Closing Steam...");
-            var stop = await _session.StopAsync().ConfigureAwait(false);
-            if (!stop.Ok) return OpResult.Failure($"Could not close Steam before restoring: {stop.Message}");
-        }
-
-        try
-        {
-            return await Task.Run(() => Extract(record, paths.InstallDir!, progress, cancellationToken), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            if (wasRunning)
-            {
-                progress?.Report("Restarting Steam...");
-                await _session.StartAsync().ConfigureAwait(false);
-            }
-        }
+        return await RunWithSteamClosedAsync(
+            BackupKind.PreRestore,
+            scope,
+            appVersion,
+            _ => Task.Run(() => Extract(record, installDir, progress, cancellationToken), cancellationToken),
+            restartArguments,
+            progress,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static OpResult Extract(BackupRecord record, string installDir, IProgress<string>? progress, CancellationToken cancellationToken)
@@ -331,34 +391,62 @@ public sealed class BackupService
         try
         {
             using var archive = ZipFile.OpenRead(record.Path);
-            var restored = 0;
 
-            foreach (var entry in archive.Entries)
+            var manifest = ReadManifest(archive);
+            if (manifest is null) return OpResult.Failure("Refusing to restore: this archive has no readable manifest.");
+
+            // Only what the manifest lists, and only bytes that still match its checksums. An entry
+            // added to the zip afterwards (an .exe, say) is never written into the Steam folder.
+            var plan = new List<(string Name, string Destination, byte[] Bytes)>();
+
+            foreach (var expected in manifest.Entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (string.Equals(entry.Name, ManifestEntryName, StringComparison.OrdinalIgnoreCase)) continue;
-                if (string.IsNullOrEmpty(entry.Name)) continue;
+                var destination = Path.GetFullPath(Path.Combine(installDir, expected.Name));
 
-                var destination = Path.GetFullPath(Path.Combine(installDir, entry.FullName));
-
-                // Zip-slip guard. Entries now carry subdirectories, so a crafted archive could
+                // Zip-slip guard. Entries carry subdirectories, so a crafted manifest could
                 // otherwise write outside the Steam folder entirely.
                 if (!PathUtil.IsUnder(destination, installDir))
                 {
-                    return OpResult.Failure($"Refusing to restore: '{entry.FullName}' points outside the Steam folder.");
+                    return OpResult.Failure($"Refusing to restore: '{expected.Name}' points outside the Steam folder.");
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                entry.ExtractToFile(destination, overwrite: true);
-                restored++;
+                var entry = archive.GetEntry(expected.Name);
+                if (entry is null) return OpResult.Failure($"Refusing to restore: '{expected.Name}' is missing from the archive.");
 
-                progress?.Report($"Restored {entry.FullName}");
+                byte[] bytes;
+                using (var stream = entry.Open()) bytes = ReadAll(stream);
+
+                if (!string.Equals(Sha256Hex(bytes), expected.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    return OpResult.Failure($"Refusing to restore: '{expected.Name}' does not match its recorded checksum.");
+                }
+
+                plan.Add((expected.Name, destination, bytes));
             }
 
-            return OpResult.Success($"Restored {restored} file(s) from {record.FileName}.");
+            // Nothing is written until every entry has checked out.
+            foreach (var (name, destination, bytes) in plan)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                File.WriteAllBytes(destination, bytes);
+                progress?.Report($"Restored {name}");
+            }
+
+            var listed = new HashSet<string>(manifest.Entries.Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
+            var ignored = archive.Entries.Count(e =>
+                !string.IsNullOrEmpty(e.Name)
+                && !string.Equals(e.FullName, ManifestEntryName, StringComparison.OrdinalIgnoreCase)
+                && !listed.Contains(e.FullName));
+
+            return OpResult.Success(ignored == 0
+                ? $"Restored {plan.Count} file(s) from {record.FileName}."
+                : $"Restored {plan.Count} file(s) from {record.FileName}. Ignored {ignored} file(s) the backup's manifest doesn't list.");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
             return OpResult.FromException(ex, "Could not restore the backup");
         }
@@ -420,6 +508,9 @@ public sealed class BackupService
     /// Trims routine backups to the retention limit. Safety backups taken before a restore,
     /// account switch or launch-options edit are never pruned - those are exactly the ones
     /// needed when something has gone wrong.
+    /// <para>Manual and pre-risky-action backups each keep their own <paramref name="keep"/>
+    /// newest, so a run of manual backups can't push out the copy taken before a cache clear or
+    /// a library removal.</para>
     /// </summary>
     private void Prune(int keep = 10)
     {
@@ -430,8 +521,8 @@ public sealed class BackupService
             var prunable = Directory.GetFiles(BackupDirectory, "*.zip")
                 .Select(f => new FileInfo(f))
                 .Where(f => !IsProtectedFileName(f.Name))
-                .OrderByDescending(f => f.LastWriteTimeUtc)
-                .Skip(keep)
+                .GroupBy(f => f.Name.Contains(nameof(BackupKind.PreRiskyAction), StringComparison.OrdinalIgnoreCase))
+                .SelectMany(group => group.OrderByDescending(f => f.LastWriteTimeUtc).Skip(keep))
                 .ToList();
 
             foreach (var file in prunable) TryDelete(file.FullName);
@@ -452,17 +543,24 @@ public sealed class BackupService
         try
         {
             using var archive = ZipFile.OpenRead(archivePath);
-            var entry = archive.GetEntry(ManifestEntryName);
-            if (entry is null) return null;
-
-            using var stream = entry.Open();
-            return JsonSerializer.Deserialize<BackupManifest>(stream, Json);
+            return ReadManifest(archive);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
         {
             return null;
         }
     }
+
+    private static BackupManifest? ReadManifest(ZipArchive archive)
+    {
+        var entry = archive.GetEntry(ManifestEntryName);
+        if (entry is null) return null;
+
+        using var stream = entry.Open();
+        return JsonSerializer.Deserialize<BackupManifest>(stream, Json);
+    }
+
+    private static string Sha256Hex(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     private static string ComputeSha256(string path)
     {

@@ -555,19 +555,15 @@ public sealed class GamesPageViewModel : PageViewModelBase
         if (accountId == 0) return;
 
         // localconfig.vdf is large and Steam-owned; always take a safety copy before editing.
-        var backup = await Services.Backups.CreateAsync(
-            BackupKind.PreLaunchOptions, BackupScope.ConfigPlusUserConfig, Services.AppInfo.Version).ConfigureAwait(true);
-
-        if (!backup.Ok)
-        {
-            Log.Error($"Refusing to change launch options because the safety backup failed: {backup.Message}");
-            return;
-        }
-
-        Log.Info($"Safety backup saved as {backup.Value!.FileName}.");
-
-        var result = await Services.LaunchOptions
-            .SetAsync(accountId, game.AppId, game.Name, LaunchOptionsText).ConfigureAwait(true);
+        // Steam stays closed until the edit is written: it rewrites this file when it exits.
+        var text = LaunchOptionsText;
+        var result = await Services.Backups.RunWithSteamClosedAsync(
+            BackupKind.PreLaunchOptions,
+            BackupScope.ConfigPlusUserConfig,
+            Services.AppInfo.Version,
+            _ => Services.LaunchOptions.SetAsync(accountId, game.AppId, game.Name, text),
+            Services.CurrentSettings.CustomLaunchArguments,
+            new Progress<string>(Log.Detail)).ConfigureAwait(true);
 
         Log.Result(result);
         if (result.Ok) IsEditingLaunchOptions = false;
