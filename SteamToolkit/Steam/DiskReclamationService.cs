@@ -38,6 +38,14 @@ public sealed record CleanResult(int FilesDeleted, long BytesFreed, int Skipped,
 /// escaped entirely, and aborted the whole clean at the first protected file. The manual walk
 /// below catches per directory, so one unreadable folder costs one folder.
 /// </para>
+/// <para>
+/// <b>Links inside a target are never followed.</b> A junction or symbolic link to a folder
+/// (people link <c>shadercache</c> subfolders to another drive, and some tools link game
+/// folders) points at data somewhere else, so the walk leaves it alone and reports it. Without
+/// this, clearing a cache deleted the link target's files, and a link back to a parent folder
+/// made the walk endless. A target that is itself a link is still cleared: that is the cache,
+/// just stored elsewhere.
+/// </para>
 /// </summary>
 public sealed class DiskReclamationService
 {
@@ -187,7 +195,8 @@ public sealed class DiskReclamationService
 
                 progress?.Report($"Clearing {target.Name}...");
 
-                foreach (var file in EnumerateFilesSafely(target.Path, problems.Add))
+                foreach (var file in EnumerateFilesSafely(target.Path, problems.Add,
+                             link => problems.Add($"Left '{link}' alone: it links to a folder somewhere else.")))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
@@ -265,6 +274,10 @@ public sealed class DiskReclamationService
                     if (claimed.Contains(name)) continue;
                     if (NeverOrphans.Contains(name)) continue;
 
+                    // A linked game folder points at data on another drive; whether to drop the
+                    // link is a decision for Explorer, not a one-click Recycle Bin offer.
+                    if (IsLink(directory)) continue;
+
                     DateTime modified;
                     try
                     {
@@ -322,7 +335,7 @@ public sealed class DiskReclamationService
     /// helper V1 got wrong: because enumeration is lazy, the exception surfaces while iterating,
     /// so the guard has to sit around the iteration rather than around its construction.
     /// </summary>
-    private static IEnumerable<string> EnumerateFilesSafely(string root, Action<string> onProblem)
+    private static IEnumerable<string> EnumerateFilesSafely(string root, Action<string> onProblem, Action<string>? onLinkSkipped = null)
     {
         var pending = new Stack<string>();
         pending.Push(root);
@@ -346,7 +359,17 @@ public sealed class DiskReclamationService
 
             try
             {
-                foreach (var directory in Directory.GetDirectories(current)) pending.Push(directory);
+                foreach (var directory in new DirectoryInfo(current).GetDirectories())
+                {
+                    // Attributes come from the directory listing itself, so this costs no extra I/O.
+                    if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        onLinkSkipped?.Invoke(directory.FullName);
+                        continue;
+                    }
+
+                    pending.Push(directory.FullName);
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -365,7 +388,17 @@ public sealed class DiskReclamationService
         List<string> directories;
         try
         {
-            directories = Directory.GetDirectories(root, "*", SearchOption.AllDirectories)
+            // Skipping reparse points keeps the walk out of linked folders and leaves the links
+            // themselves in place. Hidden and system folders are still visited (the default
+            // EnumerationOptions would skip them).
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                IgnoreInaccessible = true
+            };
+
+            directories = Directory.GetDirectories(root, "*", options)
                 .OrderByDescending(PathUtil.Depth)
                 .ToList();
         }
@@ -410,6 +443,19 @@ public sealed class DiskReclamationService
         }
 
         return total;
+    }
+
+    private static bool IsLink(string directory)
+    {
+        try
+        {
+            return File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Unreadable: treat as a link so it is never offered for removal.
+            return true;
+        }
     }
 
     /// <summary>Upper-cased so library paths written in mixed casing all display consistently.</summary>
