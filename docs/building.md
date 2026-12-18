@@ -3,7 +3,7 @@
 ## Requirements
 
 - **Windows 10 or 11, 64-bit.** The app is WPF and uses a few Win32 APIs; it does not build or run elsewhere.
-- The **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**.
+- The **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**.
 - **PowerShell 7** (`pwsh`) for the build script. Windows PowerShell 5 may work but isn't what it's tested with.
 - Git. No Visual Studio is required; any editor works.
 

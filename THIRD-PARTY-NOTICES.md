@@ -6,7 +6,7 @@
 
 ## .NET runtime
 
-Releases are **self-contained**: the .NET 8 runtime and the WPF and Windows Forms libraries are bundled into the executable. They are © Microsoft Corporation and licensed under the **MIT license**. Source and notices: <https://github.com/dotnet/runtime>, <https://github.com/dotnet/wpf>, <https://github.com/dotnet/winforms>.
+Releases are **self-contained**: the .NET 10 runtime and the WPF and Windows Forms libraries are bundled into the executable. They are © Microsoft Corporation and licensed under the **MIT license**. Source and notices: <https://github.com/dotnet/runtime>, <https://github.com/dotnet/wpf>, <https://github.com/dotnet/winforms>.
 
 Windows Forms is used only for the notification-area (tray) icon.
 

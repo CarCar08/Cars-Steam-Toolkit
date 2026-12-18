@@ -5,6 +5,67 @@ Every version is tagged in git and retrievable as complete source with
 
 ---
 
+## 2.7.0 (unreleased)
+
+A reliability release from a code review: four actions restarted Steam for nothing, cache cleaning
+could reach outside the cache through a folder link, and the app now runs on .NET 10.
+
+### Steam is closed and started once per action
+
+The safety backup taken before an edit closed Steam and then started it again straight away, so the
+edit that followed ran against a running Steam:
+
+- **Switch account**, **Save launch options** and **Remove entry** (stale library) restarted Steam
+  and then refused with "close Steam first".
+- **Restore** closed Steam a second time while it was still starting, which is the moment Steam
+  writes its configuration.
+
+Each of these now closes Steam, backs up, makes the change and starts Steam once, with your launch
+arguments. The confirmation says Steam will restart when it is running.
+
+### Safer restores and backups
+
+- **Restore writes only the files the backup's manifest lists**, after re-checking each checksum.
+  Anything else in the zip is ignored and reported.
+- **The safety copy taken before a restore covers the same files** as the backup being restored.
+  Restoring a launch-options backup used to skip the current per-user configs.
+- **Manual backups can no longer push out pre-risky-action backups**: each kind keeps its own 10.
+- Two backups of the same kind in the same second no longer delete each other.
+
+### Cache cleaning stays inside the cache
+
+Folders inside a cache that are **junctions or symbolic links** are now left alone and reported.
+Before, clearing the cache deleted the files they pointed at, and a link back to a parent folder
+made measuring loop. Linked game folders are no longer offered as orphans.
+
+### Account switching
+
+The saved-account file is written before the registry and put back if the registry write fails, so
+the two can't disagree. An account entry with no `MostRecent` key now gets one.
+
+### Full Repair
+
+Steam is launched once, with its file verification and your launch arguments. 2.6.0 started Steam
+and then launched the verification into the copy that was still starting.
+
+### Labels and paths match what the app does
+
+- **Steam Control** said Quick Restart "closes Steam cleanly" and Stop "asks Steam to close
+  cleanly". Both end Steam's processes directly, by design (no waiting, no closing-game prompt), as
+  the user guide already said. The two descriptions now say so.
+- **The Steam folder on Maintenance** was shown in lower case (`c:\program files (x86)\steam`)
+  because that is how Steam writes it in the registry. The Steam folder and the library folders now
+  show the spelling the folders really have on disk.
+
+### Under the hood
+
+- **.NET 10** (supported to November 2028). .NET 8 support ends on 10 November 2026, and releases
+  bundle the runtime, so this is what keeps the bundled runtime patched.
+- The test runner refuses arguments that start with `-` instead of treating them as name filters.
+- CI actions pinned to commit SHAs, kept current by Dependabot.
+
+---
+
 ## 2.6.0 — 8 August 2026 (`v2.6.0`)
 
 A usability release, prompted by two reports: a warning about a drive letter that no longer existed,

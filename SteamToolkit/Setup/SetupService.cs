@@ -110,8 +110,26 @@ public sealed class SetupService
     // Install / update
     // ================================================================
 
+    /// <summary>
+    /// The folder the app actually goes into: always one named after the product, as Browse already did. Up to 2.6.0 a typed
+    /// path was used as-is, so "D:\" or a Steam library became the install folder, and uninstalling then wiped it.
+    /// </summary>
+    public static string NormalizeInstallDir(string chosen)
+    {
+        var full = PathUtil.Normalize(chosen);
+        return string.Equals(Path.GetFileName(full), DisplayName, StringComparison.OrdinalIgnoreCase)
+            ? full
+            : Path.Combine(full, DisplayName);
+    }
+
     public async Task<OpResult> InstallAsync(string installDir, SetupOptions options, IProgress<string> progress)
     {
+        installDir = NormalizeInstallDir(installDir);
+        if (File.Exists(Path.Combine(installDir, "Portable")))
+        {
+            return OpResult.Failure($"{installDir} holds a portable copy. Choose another folder, so the two don't share settings.");
+        }
+
         try
         {
             var state = Detect();
@@ -150,7 +168,16 @@ public sealed class SetupService
 
             progress.Report("Creating shortcuts...");
             Directory.CreateDirectory(SettingsDir);
-            CreateShortcuts(installDir, targetExe, options);
+            try
+            {
+                CreateShortcuts(installDir, targetExe, options);
+            }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                // Shortcuts are a convenience: a failure here mustn't stop the uninstall entry being written, or the app is
+                // installed with no way to remove it from Apps & features.
+                progress.Report($"Shortcuts couldn't be created ({ex.Message}); continuing.");
+            }
 
             if (hadV1Startup)
             {
@@ -323,7 +350,9 @@ public sealed class SetupService
         try
         {
             var state = Detect();
-            var installDir = state.V2Location ?? Path.GetDirectoryName(Environment.ProcessPath) ?? DefaultInstallDir;
+            // No guessing from where this exe happens to run: that could be a portable copy or a downloads folder.
+            var installDir = state.V2Location
+                ?? (File.Exists(Path.Combine(DefaultInstallDir, ExeName)) ? DefaultInstallDir : null);
 
             progress.Report("Closing the application...");
             await CloseRunningAppsAsync().ConfigureAwait(false);
@@ -349,8 +378,11 @@ public sealed class SetupService
                 TryDeleteDirectory(SettingsDir);
             }
 
-            progress.Report("Removing program files...");
-            ScheduleSelfDelete(installDir);
+            if (installDir is not null)
+            {
+                progress.Report("Removing program files...");
+                ScheduleSelfDelete(installDir);
+            }
 
             progress.Report("Done.");
 
@@ -365,33 +397,63 @@ public sealed class SetupService
     }
 
     /// <summary>
-    /// A running executable cannot delete itself, so a detached shell command waits for this
-    /// process to exit and then removes the folder.
+    /// Removes what Setup put in the install folder (the exe) and then the folder, only if that left it empty. Up to 2.6.0
+    /// uninstall ran <c>rmdir /s /q</c> on the install folder, which is whatever was typed in Setup: an install into "D:\" or
+    /// a Steam library would have wiped it.
+    /// </summary>
+    public static void RemoveProgramFiles(string installDir)
+    {
+        TryDeleteFile(Path.Combine(installDir, ExeName));
+        try
+        {
+            if (Directory.Exists(installDir) && !Directory.EnumerateFileSystemEntries(installDir).Any()) Directory.Delete(installDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Leaving an empty folder behind is harmless.
+        }
+    }
+
+    /// <summary>
+    /// A running executable cannot delete itself, so a hidden PowerShell waits for this process to exit (the uninstaller
+    /// stays open on its last page until you close it, which a fixed 2 s wait missed) and then does
+    /// <see cref="RemoveProgramFiles"/>'s work. It starts in %TEMP%: started from the install folder (the Start menu
+    /// shortcut's working directory) it would keep that folder in use itself.
     /// </summary>
     private static void ScheduleSelfDelete(string installDir)
     {
         if (!Directory.Exists(installDir)) return;
 
-        var runningFromInstallDir = PathUtil.IsUnder(Environment.ProcessPath, installDir);
-
-        if (!runningFromInstallDir)
+        var exe = Path.Combine(installDir, ExeName);
+        if (!PathUtil.AreSame(Environment.ProcessPath, exe))
         {
-            TryDeleteDirectory(installDir);
+            RemoveProgramFiles(installDir);
             return;
         }
 
+        // Single-quoted PowerShell strings hold an apostrophe when it's doubled; -EncodedCommand keeps cmd quoting out of it.
+        static string Quote(string s) => "'" + s.Replace("'", "''") + "'";
+        var script =
+            $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; " +
+            $"Remove-Item -LiteralPath {Quote(exe)} -Force -ErrorAction SilentlyContinue; " +
+            $"if (-not (Get-ChildItem -LiteralPath {Quote(installDir)} -Force -ErrorAction SilentlyContinue)) " +
+            $"{{ Remove-Item -LiteralPath {Quote(installDir)} -Force -ErrorAction SilentlyContinue }}";
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+
         try
         {
-            Process.Start(new ProcessStartInfo("cmd.exe",
-                $"/c timeout /t 2 /nobreak >nul & rmdir /s /q \"{installDir}\"")
+            Process.Start(new ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {encoded}")
             {
                 CreateNoWindow = true,
-                UseShellExecute = false
-            });
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetTempPath()
+            })?.Dispose();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            // The folder stays; the user can remove it by hand.
+            // The exe stays; the user can remove it by hand.
         }
     }
 
@@ -449,7 +511,6 @@ public sealed class SetupService
     private static List<Process> FindOurProcesses()
     {
         var currentId = Environment.ProcessId;
-        var currentPath = Environment.ProcessPath;
         var matches = new List<Process>();
 
         foreach (var process in Process.GetProcesses())
@@ -470,12 +531,14 @@ public sealed class SetupService
                       || name.Equals("SteamToolkit", StringComparison.OrdinalIgnoreCase)
                       || name.Equals(DisplayName, StringComparison.OrdinalIgnoreCase);
 
-                if (!isOurs && currentPath is not null)
+                if (!isOurs)
                 {
-                    // A renamed copy running from the same folder is still us.
+                    // A renamed copy is still us, recognised by its own product name. Up to 2.6.0 "runs from the same folder
+                    // as Setup" counted too, so running Setup from Downloads closed and then force-killed every other
+                    // program started from Downloads.
                     var path = process.MainModule?.FileName;
                     isOurs = path is not null
-                          && PathUtil.AreSame(Path.GetDirectoryName(path), Path.GetDirectoryName(currentPath));
+                          && string.Equals(FileVersionInfo.GetVersionInfo(path).ProductName, DisplayName, StringComparison.Ordinal);
                 }
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)

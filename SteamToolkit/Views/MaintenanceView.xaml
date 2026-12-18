@@ -28,7 +28,7 @@
                     <StackPanel>
                         <TextBlock Text="Full Repair" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
-                                   Text="Closes Steam, backs up your configuration, clears its caches, starts Steam again and then verifies its files. Each step reports its own result."/>
+                                   Text="Closes Steam, backs up your configuration, clears its caches, then starts Steam with its file verification. Each step reports its own result."/>
                         <Button Content="Run Full Repair" Style="{StaticResource GoButtonStyle}"
                                 Command="{Binding FullRepairCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>

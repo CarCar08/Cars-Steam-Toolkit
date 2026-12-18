@@ -330,7 +330,7 @@
                         <StackPanel Margin="0,10,0,0"
                                     Visibility="{Binding IsEditingLaunchOptions, Converter={StaticResource BoolToVis}}">
                             <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,6"
-                                       Text="Steam must be closed to save this. A backup is taken automatically first."/>
+                                       Text="Saving closes Steam if it is running and starts it again afterwards. A backup is taken first."/>
                             <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding LaunchOptionsText, UpdateSourceTrigger=PropertyChanged}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="Save" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveLaunchOptionsCommand}" Margin="{StaticResource ButtonGap}"/>

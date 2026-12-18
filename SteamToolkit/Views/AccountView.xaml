@@ -30,7 +30,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Steam rewrites its login settings on exit, so it must be closed to switch. -->
+            <!-- Steam rewrites its login settings on exit, so switching closes it first and starts it again. -->
             <Border Style="{StaticResource InlineBannerStyle}"
                     Visibility="{Binding IsSteamRunning, Converter={StaticResource BoolToVis}}">
                 <Grid>
@@ -39,7 +39,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center"
-                               Text="Steam is running. It rewrites its sign-in settings when it closes, so it must be closed before switching accounts."/>
+                               Text="Steam is running. Switching closes it first, because it rewrites its sign-in settings when it closes, and starts it again afterwards."/>
                     <Button Grid.Column="1" Content="Close Steam" Style="{StaticResource WarningButtonStyle}"
                             Command="{Binding StopSteamCommand}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                 </Grid>

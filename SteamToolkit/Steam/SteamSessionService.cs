@@ -14,6 +14,19 @@ public sealed record SteamStatus(bool IsRunning, int? ProcessId)
 }
 
 /// <summary>
+/// The part of <see cref="SteamSessionService"/> that backups and config edits depend on, so the
+/// test suite can stand in for a real Steam.
+/// </summary>
+public interface ISteamSession
+{
+    SteamStatus GetStatus();
+
+    Task<OpResult> StopAsync();
+
+    Task<OpResult> StartAsync(string extraArguments = "");
+}
+
+/// <summary>
 /// Starting, stopping and restarting Steam.
 ///
 /// <para><b>Stop and Restart always force-kill, by design.</b> Asking Steam to close politely
@@ -31,7 +44,7 @@ public sealed record SteamStatus(bool IsRunning, int? ProcessId)
 /// which is what produced "Steam is already running" on restart; and every method returns an
 /// <see cref="OpResult"/> so a caller can never log success for something that failed.</para>
 /// </summary>
-public sealed class SteamSessionService
+public sealed class SteamSessionService : ISteamSession
 {
     /// <summary>
     /// Every process Steam leaves behind, ordered children-first so nothing respawns a parent
@@ -211,16 +224,21 @@ public sealed class SteamSessionService
         }
     }
 
-    /// <summary>Runs Steam's own client-file verification. Steam starts itself as part of this.</summary>
-    public async Task<OpResult> VerifyClientFilesAsync()
+    /// <summary>
+    /// Runs Steam's own client-file verification. Steam starts itself as part of this, so
+    /// <paramref name="extraArguments"/> (the user's usual launch arguments) go on the same launch.
+    /// </summary>
+    public async Task<OpResult> VerifyClientFilesAsync(string extraArguments = "")
     {
         var exePath = _paths.Current.ExePath;
         if (exePath is null) return OpResult.Failure("Steam was not found, so its files cannot be verified.");
 
+        var arguments = $"-verify {extraArguments}".Trim();
+
         try
         {
             using var started = await Task.Run(
-                () => Process.Start(new ProcessStartInfo(exePath, "-verify") { UseShellExecute = true })).ConfigureAwait(false);
+                () => Process.Start(new ProcessStartInfo(exePath, arguments) { UseShellExecute = true })).ConfigureAwait(false);
 
             return started is null
                 ? OpResult.Failure("Windows did not start Steam's verification.")

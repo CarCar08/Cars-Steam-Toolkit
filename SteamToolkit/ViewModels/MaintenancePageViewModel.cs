@@ -226,21 +226,24 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
 
         PendingLibraryRemoval = null;
 
-        await RunAsync($"Removing '{target.Path}' from Steam's library list", async () =>
+        await RunAsync($"Removing '{target.Path}' from Steam's library list", () =>
         {
-            // PreRiskyAction is exempt from retention pruning, so this backup cannot be aged out
-            // from under the user by later manual backups.
-            var backup = await Services.Backups.CreateAsync(
-                BackupKind.PreRiskyAction, BackupScope.ConfigOnly, Services.AppInfo.Version).ConfigureAwait(true);
-
-            if (!backup.Ok)
+            var progress = new Progress<string>(m =>
             {
-                return OpResult.Failure($"Backup failed, so nothing was changed: {backup.Message}");
-            }
+                BusyMessage = m;
+                Log.Detail(m);
+            });
 
-            Log.Detail($"Backed up Steam's config before editing: {backup.Message}");
-
-            return _libraries.RemoveLibrary(Services.SteamPaths.Current, target.Path);
+            // Steam stays closed from the backup until the edit is written: it keeps this file in
+            // memory and would put the entry back when it next exits. PreRiskyAction backups have
+            // their own retention quota, so manual backups can't age this one out.
+            return Services.Backups.RunWithSteamClosedAsync(
+                BackupKind.PreRiskyAction,
+                BackupScope.ConfigOnly,
+                Services.AppInfo.Version,
+                _ => Task.FromResult(_libraries.RemoveLibrary(Services.SteamPaths.Current, target.Path)),
+                Services.CurrentSettings.CustomLaunchArguments,
+                progress);
         }).ConfigureAwait(true);
 
         RefreshLibraries();
@@ -255,13 +258,16 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Stop -> back up -> clear caches -> restart -> verify.
+    /// Stop -> back up -> clear caches -> start Steam with verification.
     ///
     /// <para>The ordering matters and is the fix for a real V1 bug: it ran verification at step
     /// 3 and then a restart at step 4. Because <c>steam.exe -verify</c> starts Steam itself, the
     /// restart killed the verification three lines after starting it, so Full Repair never
     /// actually verified anything - while still reporting "Full Repair complete." as a success
     /// even when every step had errored.</para>
+    /// <para>2.6.0 still started Steam once on its own and then launched <c>-verify</c> into the
+    /// instance that was already starting. Now the verifying launch is the only launch, and it
+    /// carries the user's launch arguments.</para>
     /// </summary>
     private async Task FullRepairAsync()
     {
@@ -274,30 +280,25 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
         {
             Log.Info("Full Repair started.");
 
-            BusyMessage = "Step 1 of 5: closing Steam...";
+            BusyMessage = "Step 1 of 4: closing Steam...";
             var stop = await Services.Session.StopAsync().ConfigureAwait(true);
             Log.Result(stop);
             if (!stop.Ok) failures++;
 
-            BusyMessage = "Step 2 of 5: backing up your configuration...";
+            BusyMessage = "Step 2 of 4: backing up your configuration...";
             var backup = await Services.Backups.CreateAsync(
                 BackupKind.PreRiskyAction, BackupScope.ConfigOnly, Services.AppInfo.Version).ConfigureAwait(true);
             Log.Result(backup.AsUntyped());
             if (!backup.Ok) failures++;
 
-            BusyMessage = "Step 3 of 5: clearing caches...";
+            BusyMessage = "Step 3 of 4: clearing caches...";
             var safeTargets = Services.Disk.GetTargets().Where(t => t.Tier == RiskTier.Safe).ToList();
             var clean = await Services.Disk.CleanAsync(safeTargets).ConfigureAwait(true);
             Log.Success($"Cleared {clean.FilesDeleted} cached file(s), freeing {DiskReclamationService.FormatBytes(clean.BytesFreed)}.");
 
-            BusyMessage = "Step 4 of 5: restarting Steam...";
-            var start = await Services.Session.StartAsync(Services.CurrentSettings.CustomLaunchArguments).ConfigureAwait(true);
-            Log.Result(start);
-            if (!start.Ok) failures++;
-
             // Verification runs last precisely because it starts Steam itself.
-            BusyMessage = "Step 5 of 5: verifying Steam's files...";
-            var verify = await Services.Session.VerifyClientFilesAsync().ConfigureAwait(true);
+            BusyMessage = "Step 4 of 4: starting Steam and verifying its files...";
+            var verify = await Services.Session.VerifyClientFilesAsync(Services.CurrentSettings.CustomLaunchArguments).ConfigureAwait(true);
             Log.Result(verify);
             if (!verify.Ok) failures++;
 
@@ -423,7 +424,7 @@ public sealed class MaintenancePageViewModel : PageViewModelBase
         await RunAsync($"Restoring {backup.FileName}", () =>
         {
             var progress = new Progress<string>(m => BusyMessage = m);
-            return Services.Backups.RestoreAsync(backup, Services.AppInfo.Version, progress);
+            return Services.Backups.RestoreAsync(backup, Services.AppInfo.Version, progress, Services.CurrentSettings.CustomLaunchArguments);
         }).ConfigureAwait(true);
 
         await RefreshBackupsAsync().ConfigureAwait(true);

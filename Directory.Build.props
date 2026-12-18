@@ -8,7 +8,7 @@
     in V1 the version was duplicated across two .csproj files and had to be bumped by hand.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>2.6.0</VersionPrefix>
+    <VersionPrefix>2.7.0</VersionPrefix>
     <Product>Car's Steam Toolkit</Product>
     <Company>Car</Company>
     <Authors>Car</Authors>
@@ -35,8 +35,8 @@
       TreatWarningsAsErrors is deliberately OFF: analyzers should guide a rewrite of this
       size, not block it. Warnings are still reviewed before each phase is committed.
 
-      WFAC010: the WinForms analyzer wants DPI configured via ApplicationHighDpiMode instead
-      of app.manifest. This app is WPF-first (WinForms is present only for NotifyIcon), and
+      WFAC010 (WFO0003 from .NET 10 on, same rule): the WinForms analyzer wants DPI configured via
+      ApplicationHighDpiMode instead of app.manifest. This app is WPF-first (WinForms is present only for NotifyIcon), and
       WPF requires the PerMonitorV2 declaration to live in the manifest - so the manifest is
       correct here and the suggestion does not apply.
 
@@ -58,7 +58,7 @@
       CA1001: App holds disposable services but is not itself IDisposable. WPF owns the
       Application lifetime; teardown happens in OnExit, which is the framework's contract.
     -->
-    <NoWarn>$(NoWarn);WFAC010;CA1716;CA1000;CA1822;CA1305;CA1001</NoWarn>
+    <NoWarn>$(NoWarn);WFAC010;WFO0003;CA1716;CA1000;CA1822;CA1305;CA1001</NoWarn>
   </PropertyGroup>
 
   <!--

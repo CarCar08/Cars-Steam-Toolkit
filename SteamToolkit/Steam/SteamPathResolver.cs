@@ -90,6 +90,9 @@ public sealed class SteamPathResolver : ISteamPathProvider
             return SteamPaths.NotFound;
         }
 
+        // Steam records its own folder in lower case; show the folder as Windows spells it.
+        installDir = PathUtil.WithDiskCasing(installDir);
+
         var exePath = FindExePath(installDir);
         if (exePath is null)
         {
@@ -219,7 +222,7 @@ public sealed class SteamPathResolver : ISteamPathProvider
             {
                 if (Directory.Exists(Path.Combine(library, "steamapps")))
                 {
-                    verified.Add(library);
+                    verified.Add(PathUtil.WithDiskCasing(library));
                 }
                 else if (Directory.Exists(library))
                 {

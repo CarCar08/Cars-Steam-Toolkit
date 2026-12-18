@@ -5,7 +5,7 @@
 [![Version](https://img.shields.io/badge/version-2.6.0-66c0f4)](https://github.com/CarCar08/Cars-Steam-Toolkit/releases/latest)
 [![CI](https://github.com/CarCar08/Cars-Steam-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/CarCar08/Cars-Steam-Toolkit/actions/workflows/ci.yml)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-0078d4)
-![.NET](https://img.shields.io/badge/.NET-8-512bd4)
+![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Dependencies](https://img.shields.io/badge/NuGet%20packages-0-3fb950)
 ![Tests](https://img.shields.io/badge/tests-136%20passing-3fb950)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -32,7 +32,7 @@ Upgrading from an older version is the same: run the new Setup and it updates in
 | **Steam Control** | **Quick Restart**, Start, Stop, **Restart Web Helper** (fixes a blank store or library without closing Steam), **Big Picture**, **Offline mode** and **Run as Administrator**. Shortcuts straight to Steam's Store, Library, Friends and Downloads, and to the Steam, games, user-data and logs folders. |
 | **Games Library** | Every installed game across **all** your Steam libraries, with sizes, last-played dates and install status. **Filter** by library, drive, status, activity and size band, **search**, **sort**, **export to CSV**, launch, open the folder, verify files, open the store page, or edit a game's **launch options**. Click a drive tile to see only that drive. |
 | **Disk Cleanup** | See exactly how big each Steam cache is **before** anything is touched: browser cache, HTTP cache, logs, crash dumps, depot cache, and shader caches and partial downloads per drive. Tick what you want, press **Clear selected**. Also finds **leftover game folders** that no installed game owns and sends them to the Recycle Bin. |
-| **Maintenance** | **Full Repair** (stop, back up, clear caches, restart, verify), **Verify Steam's files**, and a **Steam servers** check. The **Steam Libraries** panel lists every library Steam knows about and can **remove dead entries** left behind by a re-lettered or removed drive. **Configuration backups** with checksum verification, one-click restore and automatic safety backups. |
+| **Maintenance** | **Full Repair** (stop, back up, clear caches, start Steam with verification), **Verify Steam's files**, and a **Steam servers** check. The **Steam Libraries** panel lists every library Steam knows about and can **remove dead entries** left behind by a re-lettered or removed drive. **Configuration backups** with checksum verification, one-click restore and automatic safety backups. |
 | **Accounts** | Pick which saved Steam account signs in next and switch with one click. Your password and Steam Guard files are never read or changed. |
 | **Settings** | Dark, light or follow-Windows theme, custom launch options, start with Windows, keep running in the tray, a global **Quick Restart** shortcut, notifications, safety options and a Steam-location detector. |
 
@@ -121,7 +121,7 @@ dotnet run --project SteamToolkit.Tests\SteamToolkit.Tests.csproj -c Debug
 pwsh -File build\publish.ps1
 ```
 
-Needs the **.NET 8 SDK** on Windows. **Layout:** `SteamToolkit` (the app, which is also its own installer, uninstaller and portable edition), `SteamToolkit.Shared` (themes, the Valve KeyValues parser and writer, helpers), `SteamToolkit.Tests` (a dependency-free test harness), `build` and `tools`. `SteamToolkitInstaller` and some `Services\*.cs` files are superseded 1.x code kept for reference and excluded from the build. See [docs/building.md](docs/building.md) and [CLAUDE.md](CLAUDE.md) for the engineering constraints that aren't obvious from the code.
+Needs the **.NET 10 SDK** on Windows. **Layout:** `SteamToolkit` (the app, which is also its own installer, uninstaller and portable edition), `SteamToolkit.Shared` (themes, the Valve KeyValues parser and writer, helpers), `SteamToolkit.Tests` (a dependency-free test harness), `build` and `tools`. `SteamToolkitInstaller` and some `Services\*.cs` files are superseded 1.x code kept for reference and excluded from the build. See [docs/building.md](docs/building.md) and [CLAUDE.md](CLAUDE.md) for the engineering constraints that aren't obvious from the code.
 
 ## Trademarks
 
