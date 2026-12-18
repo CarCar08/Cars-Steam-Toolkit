@@ -44,6 +44,31 @@ public sealed class PathUtilTests
     }
 
     [Test]
+    public void WithDiskCasing_restores_the_spelling_folders_have_on_disk()
+    {
+        using var temp = new TempDirectory("casing");
+        var real = temp.CreateDir(@"Program Files (x86)\Steam");
+
+        // Steam's registry spelling: lower case with forward slashes.
+        var asSteamWritesIt = real.ToLowerInvariant().Replace('\\', '/');
+        var shown = PathUtil.WithDiskCasing(asSteamWritesIt);
+
+        Assert.Equal(real, shown);
+        Assert.True(PathUtil.AreSame(shown, asSteamWritesIt), "it still names the same place");
+    }
+
+    [Test]
+    public void WithDiskCasing_keeps_parts_that_do_not_exist_and_capitalises_the_drive()
+    {
+        using var temp = new TempDirectory("casing");
+        var missing = System.IO.Path.Combine(temp.Path, "NoSuchFolder", "Sub");
+
+        Assert.Equal(missing, PathUtil.WithDiskCasing(missing));
+        Assert.Equal(@"Q:\no-such-folder-9f3a", PathUtil.WithDiskCasing("q:/no-such-folder-9f3a"), "the drive letter is capitalised, an unknown folder keeps its spelling");
+        Assert.Equal(string.Empty, PathUtil.WithDiskCasing(null));
+    }
+
+    [Test]
     public void Dedupe_collapses_spelling_variants_of_one_library()
     {
         var input = new[]

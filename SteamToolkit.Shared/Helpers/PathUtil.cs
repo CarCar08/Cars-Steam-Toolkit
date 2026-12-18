@@ -42,6 +42,44 @@ public static class PathUtil
         }
     }
 
+    /// <summary>
+    /// <see cref="Normalize"/> plus the spelling the folders really have on disk, for showing a
+    /// path to a person. Steam writes its own location in lower case
+    /// (<c>c:/program files (x86)/steam</c>), which is correct to Windows but looks wrong on screen.
+    /// A part that cannot be looked up keeps the spelling it was given, so this never fails and
+    /// never changes which location the path names.
+    /// </summary>
+    public static string WithDiskCasing(string? path)
+    {
+        var normalized = Normalize(path);
+        var root = Path.GetPathRoot(normalized);
+        if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal)) return normalized;
+
+        var current = char.ToUpperInvariant(root[0]) + root[1..];
+        var rest = normalized[root.Length..];
+        if (rest.Length == 0) return current;
+
+        foreach (var part in rest.Split(Path.DirectorySeparatorChar))
+        {
+            var spelled = part;
+            try
+            {
+                var found = Directory.EnumerateFileSystemEntries(current, part).FirstOrDefault();
+                var name = found is null ? null : Path.GetFileName(found);
+                // Only accept a match that differs in case alone (a short 8.3 name would not).
+                if (name is not null && string.Equals(name, part, StringComparison.OrdinalIgnoreCase)) spelled = name;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+            {
+                // Keep the spelling we were given.
+            }
+
+            current = Path.Combine(current, spelled);
+        }
+
+        return current;
+    }
+
     /// <summary>True when both strings name the same location, ignoring separator and case differences.</summary>
     public static bool AreSame(string? a, string? b) =>
         string.Equals(Normalize(a), Normalize(b), StringComparison.OrdinalIgnoreCase);

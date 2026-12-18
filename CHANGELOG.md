@@ -48,6 +48,15 @@ the two can't disagree. An account entry with no `MostRecent` key now gets one.
 Steam is launched once, with its file verification and your launch arguments. 2.6.0 started Steam
 and then launched the verification into the copy that was still starting.
 
+### Labels and paths match what the app does
+
+- **Steam Control** said Quick Restart "closes Steam cleanly" and Stop "asks Steam to close
+  cleanly". Both end Steam's processes directly, by design (no waiting, no closing-game prompt), as
+  the user guide already said. The two descriptions now say so.
+- **The Steam folder on Maintenance** was shown in lower case (`c:\program files (x86)\steam`)
+  because that is how Steam writes it in the registry. The Steam folder and the library folders now
+  show the spelling the folders really have on disk.
+
 ### Under the hood
 
 - **.NET 10** (supported to November 2028). .NET 8 support ends on 10 November 2026, and releases

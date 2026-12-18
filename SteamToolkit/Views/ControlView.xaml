@@ -30,7 +30,7 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="Quick Restart" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
-                                   Text="Closes Steam cleanly and starts it again. Fixes most store, library and friends-list problems."/>
+                                   Text="Ends Steam and its background helpers instantly, then starts it again. Fixes most store, library and friends-list problems."/>
                     </StackPanel>
 
                     <Button Grid.Column="1" Style="{StaticResource HeroButtonStyle}"
@@ -62,7 +62,7 @@
                     <StackPanel>
                         <TextBlock Text="Stop Steam" Style="{StaticResource TitleTextStyle}"/>
                         <TextBlock Style="{StaticResource DescriptionTextStyle}"
-                                   Text="Asks Steam to close cleanly, ending it only if it will not respond."/>
+                                   Text="Ends Steam and its background helpers instantly, with no waiting and no closing-game prompt. Handy when Steam is frozen."/>
                         <Button Content="Stop" Style="{StaticResource DangerButtonStyle}"
                                 Command="{Binding StopCommand}" HorizontalAlignment="Left" Margin="{StaticResource CardActionRowMargin}"/>
                     </StackPanel>
