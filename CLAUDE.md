@@ -27,14 +27,14 @@ writes to a gitignored `Releases\` folder at the repo root.
 
 ## Current state
 
-- Version 2.7.0 (not yet released), **153 tests**. Tags `v1.1.0`, `v2.0.0`, `v2.5.0`, `v2.6.0`.
+- Version 2.7.0 (not yet released), **159 tests**. Tags `v1.1.0`, `v2.0.0`, `v2.5.0`, `v2.6.0`.
 - Deliberately not done: no live update check, no scheduled cache clearing, `InteractiveCardStyle`
   is defined but unused, `SharedSizeGroup` card alignment was planned and never applied.
 
 ## Commands
 
 ```powershell
-# Run the full test suite (153 tests, all must pass)
+# Run the full test suite (159 tests, all must pass)
 dotnet run --project SteamToolkit.Tests\SteamToolkit.Tests.csproj -c Debug
 
 # Build + package the release deliverables

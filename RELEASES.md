@@ -22,7 +22,7 @@ authoritative.** Mapping:
 
 | Version | Stamp in the binary | Tag |
 |---|---|---|
-| 1.1.0 | none (predates stamping) | `v1.1.0` → `3ebfef8` |
+| 1.1.0 | none (predates stamping; installer withdrawn) | `v1.1.0` → `3ebfef8` |
 | 2.0.0 | `c574005` | `v2.0.0` → `2a718fe` |
 | 2.5.0 | `2a9c0f5` | `v2.5.0` → `ca0ea88` |
 | 2.6.0 | `8eba5ea` | `v2.6.0` → `7deed4e` |
@@ -49,9 +49,6 @@ machine-specific paths removed from scripts and docs; no source code was changed
 
 ### 1.1.0
 
-    abece6f0918b03c1f681f12712fe42a43685c0ff4daeeb1ef167a117121e6819  SteamToolkitInstaller-v1.1.0.exe
-
-## Note on 1.1.0
-
-The 1.1.0 installer is the original build, published unmodified. Its debug header contains the
-directory it was compiled in. It contains no account or personal data.
+The 1.1.0 installer is no longer offered. It is the original build (a 143 MB installer that carried the
+.NET runtime twice) and has been superseded by every later version. The source stays available as
+tag `v1.1.0`.
